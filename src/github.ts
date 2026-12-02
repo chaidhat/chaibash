@@ -11,6 +11,13 @@ export interface PullRequest {
   createdAt: string;
 }
 
+/** A pull request plus the branch it was opened from. */
+export interface BranchPullRequest extends PullRequest {
+  headRefName: string;
+}
+
+const PR_FIELDS = "number,title,state,isDraft,url,createdAt";
+
 /**
  * Finds the pull request whose head is `branch`, using the GitHub CLI.
  * Graphite PRs are GitHub PRs, so this matches what `gt` shows.
@@ -19,12 +26,25 @@ export interface PullRequest {
 export async function pullRequestForBranch(branch: string, cwd: string): Promise<PullRequest | null> {
   const output = await run(
     "gh",
-    ["pr", "list", "--head", branch, "--state", "all", "--json", "number,title,state,isDraft,url,createdAt"],
+    ["pr", "list", "--head", branch, "--state", "all", "--json", PR_FIELDS],
     cwd,
   );
   const prs = JSON.parse(output) as PullRequest[];
   prs.sort((a, b) => Number(b.state === "OPEN") - Number(a.state === "OPEN") || b.createdAt.localeCompare(a.createdAt));
   return prs[0] ?? null;
+}
+
+/**
+ * Lists every open pull request the signed-in GitHub user authored in this repo.
+ * `gh pr list` returns 30 by default, so the limit is raised to make sure none are cut off.
+ */
+export async function myOpenPullRequests(cwd: string): Promise<BranchPullRequest[]> {
+  const output = await run(
+    "gh",
+    ["pr", "list", "--author", "@me", "--state", "open", "--limit", "1000", "--json", `${PR_FIELDS},headRefName`],
+    cwd,
+  );
+  return JSON.parse(output) as BranchPullRequest[];
 }
 
 /** Returns the repo's default branch on GitHub (for example `master`), which is Graphite's trunk. */

@@ -1,28 +1,36 @@
 import path from "node:path";
 import { stripVTControlCharacters, styleText } from "node:util";
 import { listWorktrees, repoTopLevel, type Worktree } from "../git.js";
-import { defaultBranch, graphiteUrl, pullRequestForBranch, type PullRequest } from "../github.js";
+import { defaultBranch, graphiteUrl, myOpenPullRequests, pullRequestForBranch, type PullRequest } from "../github.js";
+
+const NONE = styleText("gray", "none");
 
 interface Row {
-  worktree: Worktree;
+  /** Null for an open PR of mine whose branch is not checked out in any worktree. */
+  worktree: Worktree | null;
+  branch: string | null;
   isCurrent: boolean;
   isTrunk: boolean;
   pr: PullRequest | null;
 }
 
-/** `chai ls`: lists every worktree of the current repo with the PR for its branch. */
+/**
+ * `chai ls`: lists every worktree of the current repo with the PR for its branch,
+ * then my open PRs that have no worktree, with `none` where there is no worktree.
+ */
 export async function ls(options: { urls: boolean }): Promise<void> {
   const cwd = process.cwd();
   const current = await repoTopLevel(cwd);
-  const [worktrees, trunk] = await Promise.all([listWorktrees(cwd), defaultBranch(cwd)]);
+  const [worktrees, trunk, myOpenPrs] = await Promise.all([listWorktrees(cwd), defaultBranch(cwd), myOpenPullRequests(cwd)]);
   const mainPath = worktrees[0]?.path ?? current;
 
   // The trunk never has its own PR, so skip the lookup. Otherwise an ancient PR opened from `master` would show up.
-  const rows: Row[] = await Promise.all(
+  const worktreeRows: Row[] = await Promise.all(
     worktrees.map(async (worktree) => {
       const isTrunk = worktree.branch === trunk;
       return {
         worktree,
+        branch: worktree.branch,
         isCurrent: worktree.path === current,
         isTrunk,
         pr: worktree.branch && !isTrunk ? await pullRequestForBranch(worktree.branch, cwd) : null,
@@ -30,10 +38,16 @@ export async function ls(options: { urls: boolean }): Promise<void> {
     }),
   );
 
-  const table = rows.map((row) => [
+  const checkedOutBranches = new Set(worktrees.map((worktree) => worktree.branch));
+  const prOnlyRows: Row[] = myOpenPrs
+    .filter((pr) => !checkedOutBranches.has(pr.headRefName))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .map((pr) => ({ worktree: null, branch: pr.headRefName, isCurrent: false, isTrunk: false, pr }));
+
+  const table = [...worktreeRows, ...prOnlyRows].map((row) => [
     row.isCurrent ? "*" : " ",
-    displayPath(row.worktree.path, mainPath),
-    row.worktree.branch ?? `(detached ${row.worktree.head?.slice(0, 7) ?? ""})`,
+    row.worktree ? displayPath(row.worktree.path, mainPath) : NONE,
+    row.branch ?? `(detached ${row.worktree?.head?.slice(0, 7) ?? ""})`,
     row.pr ? `#${row.pr.number}` : "",
     row.pr ? stateLabel(row.pr) : row.isTrunk ? styleText("gray", "trunk") : "no PR",
     row.pr ? (options.urls ? graphiteUrl(row.pr.url) : row.pr.title) : "",
