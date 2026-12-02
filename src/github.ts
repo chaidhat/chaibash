@@ -47,6 +47,22 @@ export async function myOpenPullRequests(cwd: string): Promise<BranchPullRequest
   return JSON.parse(output) as BranchPullRequest[];
 }
 
+/** A pull request looked up by number, with where its branch lives. */
+export interface NumberedPullRequest extends BranchPullRequest {
+  /** True when the PR comes from a fork, so its branch is not in this repo. */
+  isCrossRepository: boolean;
+}
+
+/** Looks up one pull request in this repo by its number. */
+export async function pullRequestByNumber(number: number, cwd: string): Promise<NumberedPullRequest> {
+  const output = await run(
+    "gh",
+    ["pr", "view", String(number), "--json", `${PR_FIELDS},headRefName,isCrossRepository`],
+    cwd,
+  );
+  return JSON.parse(output) as NumberedPullRequest;
+}
+
 /** Returns the repo's default branch on GitHub (for example `master`), which is Graphite's trunk. */
 export async function defaultBranch(cwd: string): Promise<string> {
   return (await run("gh", ["repo", "view", "--json", "defaultBranchRef", "--jq", ".defaultBranchRef.name"], cwd)).trim();

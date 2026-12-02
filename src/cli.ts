@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { Command } from "commander";
 import { ls } from "./commands/ls.js";
+import { newPr } from "./commands/newPr.js";
 
 const program = new Command()
   .name("chai")
@@ -12,6 +13,15 @@ program
   .description("List this repo's worktrees with the Graphite PR for each branch")
   .option("-u, --urls", "show Graphite PR links instead of PR titles", false)
   .action(ls);
+
+program
+  .command("new")
+  .description("Start new work")
+  .command("pr")
+  .description("Create a worktree with a new branch stacked on top of an open PR")
+  .argument("<pr-number>", "the open PR to stack the new branch on")
+  .argument("<name>", "name of the new branch and its .worktrees/ folder")
+  .action(newPr);
 
 try {
   await program.parseAsync();

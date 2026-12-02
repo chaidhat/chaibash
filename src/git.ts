@@ -38,3 +38,33 @@ export function parseWorktreePorcelain(output: string): Worktree[] {
   }
   return worktrees;
 }
+
+/** Checks a proposed branch name with git's own rules, and returns git's normalized form of it. */
+export async function validBranchName(name: string, cwd: string): Promise<string> {
+  try {
+    return (await run("git", ["check-ref-format", "--branch", name], cwd)).trim();
+  } catch (error) {
+    throw new Error(`\`${name}\` is not a valid branch name`, { cause: error });
+  }
+}
+
+/** Returns true when `branch` exists as a local branch. */
+export async function localBranchExists(branch: string, cwd: string): Promise<boolean> {
+  try {
+    await run("git", ["show-ref", "--verify", "--quiet", `refs/heads/${branch}`], cwd);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Creates a new worktree at `worktreePath` with a new branch `branch` that starts from `base`. */
+export async function addWorktree(worktreePath: string, branch: string, base: string, cwd: string): Promise<void> {
+  await run("git", ["worktree", "add", "-b", branch, worktreePath, base], cwd);
+}
+
+/** Removes a worktree and deletes its branch. Used to undo `addWorktree` when a later step fails. */
+export async function removeWorktreeAndBranch(worktreePath: string, branch: string, cwd: string): Promise<void> {
+  await run("git", ["worktree", "remove", "--force", worktreePath], cwd);
+  await run("git", ["branch", "-D", branch], cwd);
+}

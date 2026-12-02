@@ -1,4 +1,4 @@
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
@@ -15,5 +15,23 @@ export async function run(program: string, args: string[], cwd?: string): Promis
     }
     const detail = err.stderr?.trim() || err.message;
     throw new Error(`\`${program} ${args.join(" ")}\` failed: ${detail}`);
+  }
+}
+
+/**
+ * Runs a program without a shell, showing its output live in the terminal.
+ * Use it for slow steps like installs, where the user should see progress. Throws when the program fails.
+ */
+export async function runLive(program: string, args: string[], cwd?: string): Promise<void> {
+  const child = spawn(program, args, { cwd, stdio: "inherit" });
+  const exitCode = await new Promise<number | null>((resolve, reject) => {
+    child.once("error", reject);
+    child.once("close", resolve);
+  }).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "ENOENT") throw new Error(`\`${program}\` is not installed or not on PATH`);
+    throw error;
+  });
+  if (exitCode !== 0) {
+    throw new Error(`\`${program} ${args.join(" ")}\` failed with exit code ${exitCode ?? "unknown (killed by a signal)"}`);
   }
 }
