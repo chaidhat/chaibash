@@ -18,8 +18,8 @@ program
   .command("new")
   .description("Start new work")
   .command("pr")
-  .description("Create a worktree with a new branch stacked on top of an open PR")
-  .argument("<pr-number>", "the open PR to stack the new branch on")
+  .description("Create a worktree with a new branch, stacked on an open PR or starting from master, main or staging")
+  .argument("<base>", "number of the open PR to stack on, or master, main or staging to start a new stack")
   .argument("<name>", "name of the new branch and its .worktrees/ folder")
   .action(newPr);
 

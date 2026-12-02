@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { run } from "./exec.js";
 
 export interface Worktree {
@@ -58,13 +59,34 @@ export async function localBranchExists(branch: string, cwd: string): Promise<bo
   }
 }
 
-/** Creates a new worktree at `worktreePath` with a new branch `branch` that starts from `base`. */
-export async function addWorktree(worktreePath: string, branch: string, base: string, cwd: string): Promise<void> {
-  await run("git", ["worktree", "add", "-b", branch, worktreePath, base], cwd);
+/**
+ * Creates a new worktree at `worktreePath` with a new branch `branch` that starts from `startPoint`.
+ * `--no-track` stops git from setting `startPoint` as the new branch's upstream,
+ * so a plain `git push` can never push the new branch's work onto master or the parent PR's branch.
+ */
+export async function addWorktree(worktreePath: string, branch: string, startPoint: string, cwd: string): Promise<void> {
+  await run("git", ["worktree", "add", "--no-track", "-b", branch, worktreePath, startPoint], cwd);
 }
 
-/** Removes a worktree and deletes its branch. Used to undo `addWorktree` when a later step fails. */
+/** Counts commits on `origin/<branch>` that the local `branch` does not have yet. */
+export async function commitsBehindOrigin(branch: string, cwd: string): Promise<number> {
+  return Number((await run("git", ["rev-list", "--count", `${branch}..origin/${branch}`], cwd)).trim());
+}
+
+/** Downloads the latest `branch` from `origin`, updating `origin/<branch>`. */
+export async function fetchFromOrigin(branch: string, cwd: string): Promise<void> {
+  try {
+    await run("git", ["fetch", "origin", branch], cwd);
+  } catch (error) {
+    throw new Error(`could not fetch \`${branch}\` from origin. Does the repo have that branch?`, { cause: error });
+  }
+}
+
+/**
+ * Removes a worktree and deletes its branch, skipping whichever does not exist.
+ * Used to undo `addWorktree`, which can fail partway and leave only some of them behind.
+ */
 export async function removeWorktreeAndBranch(worktreePath: string, branch: string, cwd: string): Promise<void> {
-  await run("git", ["worktree", "remove", "--force", worktreePath], cwd);
-  await run("git", ["branch", "-D", branch], cwd);
+  if (existsSync(worktreePath)) await run("git", ["worktree", "remove", "--force", worktreePath], cwd);
+  if (await localBranchExists(branch, cwd)) await run("git", ["branch", "-D", branch], cwd);
 }

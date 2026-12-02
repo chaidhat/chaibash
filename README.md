@@ -26,17 +26,20 @@ Lists every worktree of the repo you are in, with the Graphite PR for its branch
 
 Needs `git` and an authenticated `gh` (GitHub CLI). PRs come from `gh pr list --head <branch>` and `gh pr list --author @me`, since Graphite PRs are GitHub PRs.
 
-### `chai new pr <pr-number> <name>`
+### `chai new pr <base> <name>`
 
-Starts a new branch stacked on top of an open PR. Run it from anywhere in the repo.
+Starts a new branch in its own worktree. `<base>` is either the number of an open PR to stack on, or `master`, `main` or `staging` to start a new stack. Run it from anywhere in the repo.
 
-1. Creates `.worktrees/<name>` in the main checkout, with a new branch `<name>` starting from the PR's branch.
-2. Tracks the new branch in Graphite with the PR's branch as its parent (`gt track --parent`).
+1. Creates `.worktrees/<name>` in the main checkout, with a new branch `<name>` starting from the base branch.
+2. Tracks the new branch in Graphite with the base branch as its parent (`gt track --parent`).
 3. Runs `bun install` in the new worktree when it has a `bun.lock`, inside `devenv shell` when it has a `devenv.nix`.
 4. Prints the `cd` command for the new worktree.
 
 ```sh
-chai new pr 6901 my-next-branch
+chai new pr 6901 my-next-branch   # stacked on PR #6901
+chai new pr master my-new-stack   # new stack on master
 ```
 
-It refuses PRs that are merged, closed, or from a fork, and PR branches that are not on this computer (run `gt get <branch>` first). If Graphite tracking fails, it removes the new worktree and branch so you can retry with the same name.
+For `master`, `main` or `staging`, it starts from your local copy of that branch, like `gt create` does, and warns when it is behind origin. Run `gt sync` to update it first.
+
+It refuses PRs that are merged, closed, or from a fork, PR branches that are not on this computer (run `gt get <branch>` first), and names whose branch or folder already exists. If any step before `bun install` fails, it removes the new worktree and branch so you can retry with the same name.
