@@ -1,0 +1,29 @@
+{
+  "name": "chaibash",
+  "version": "0.1.0",
+  "description": "Chai's personal command-line helper",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "chai": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "check": "tsc --noEmit",
+    "prepare": "npm run build"
+  },
+  "dependencies": {
+    "commander": "^15.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}
