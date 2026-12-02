@@ -8,7 +8,6 @@ const NONE = styleText("gray", "none");
 interface Row {
   /** Null for an open PR of mine whose branch is not checked out in any worktree. */
   worktree: Worktree | null;
-  branch: string | null;
   isCurrent: boolean;
   isTrunk: boolean;
   pr: PullRequest | null;
@@ -30,7 +29,6 @@ export async function ls(options: { urls: boolean }): Promise<void> {
       const isTrunk = worktree.branch === trunk;
       return {
         worktree,
-        branch: worktree.branch,
         isCurrent: worktree.path === current,
         isTrunk,
         pr: worktree.branch && !isTrunk ? await pullRequestForBranch(worktree.branch, cwd) : null,
@@ -42,14 +40,13 @@ export async function ls(options: { urls: boolean }): Promise<void> {
   const prOnlyRows: Row[] = myOpenPrs
     .filter((pr) => !checkedOutBranches.has(pr.headRefName))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .map((pr) => ({ worktree: null, branch: pr.headRefName, isCurrent: false, isTrunk: false, pr }));
+    .map((pr) => ({ worktree: null, isCurrent: false, isTrunk: false, pr }));
 
   const table = [...worktreeRows, ...prOnlyRows].map((row) => [
     row.isCurrent ? "*" : " ",
     row.worktree ? displayPath(row.worktree.path, mainPath) : NONE,
-    row.branch ?? `(detached ${row.worktree?.head?.slice(0, 7) ?? ""})`,
     row.pr ? `#${row.pr.number}` : "",
-    row.pr ? stateLabel(row.pr) : row.isTrunk ? styleText("gray", "trunk") : "no PR",
+    row.pr ? stateLabel(row.pr) : noPrLabel(row),
     row.pr ? (options.urls ? graphiteUrl(row.pr.url) : row.pr.title) : "",
   ]);
   printTable(table);
@@ -60,6 +57,13 @@ function displayPath(worktreePath: string, mainPath: string): string {
   if (worktreePath === mainPath) return path.basename(mainPath);
   const relative = path.relative(mainPath, worktreePath);
   return relative.startsWith("..") ? worktreePath : relative;
+}
+
+/** Says why a worktree has no PR: it is the trunk, it has no branch checked out, or the branch was never opened as a PR. */
+function noPrLabel(row: Row): string {
+  if (row.isTrunk) return styleText("gray", "trunk");
+  if (row.worktree && !row.worktree.branch) return styleText("gray", `detached ${row.worktree.head?.slice(0, 7) ?? ""}`.trimEnd());
+  return "no PR";
 }
 
 function stateLabel(pr: PullRequest): string {
