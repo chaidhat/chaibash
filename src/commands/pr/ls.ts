@@ -42,7 +42,10 @@ export async function listPrs(options: { urls: boolean }): Promise<void> {
  * The trunk stays on top, and worktrees with no PR go last, in git's order.
  */
 function byPrNumber(a: Row, b: Row): number {
-  return Number(b.isTrunk) - Number(a.isTrunk) || (a.pr?.number ?? Infinity) - (b.pr?.number ?? Infinity);
+  if (a.isTrunk !== b.isTrunk) return a.isTrunk ? -1 : 1;
+  if (a.pr && b.pr) return a.pr.number - b.pr.number;
+  if (a.pr || b.pr) return a.pr ? -1 : 1;
+  return 0;
 }
 
 /** Shows worktrees relative to the main checkout, so `.worktrees/foo` instead of a long absolute path. */
