@@ -38,12 +38,12 @@ export async function listPrs(options: { urls: boolean }): Promise<void> {
 }
 
 /**
- * Orders rows by PR number, oldest PR first, whether or not they have a worktree.
+ * Orders rows by PR number, newest (highest) PR first, whether or not they have a worktree.
  * The trunk stays on top, and worktrees with no PR go last, in git's order.
  */
 function byPrNumber(a: Row, b: Row): number {
   if (a.isTrunk !== b.isTrunk) return a.isTrunk ? -1 : 1;
-  if (a.pr && b.pr) return a.pr.number - b.pr.number;
+  if (a.pr && b.pr) return b.pr.number - a.pr.number;
   if (a.pr || b.pr) return a.pr ? -1 : 1;
   return 0;
 }

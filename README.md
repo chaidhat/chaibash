@@ -15,7 +15,7 @@ After changing code, run `npm run build` (or keep `npm run dev` running). The li
 
 ### `chai pr ls`
 
-Lists every worktree of the repo you are in, with the Graphite PR for its branch. `*` marks the worktree you are in. Your open PRs in that repo that have no worktree are listed too, with `none` as the worktree. Rows are ordered by PR number, with the trunk first and worktrees with no PR last. Pass `-u` to show Graphite links instead of PR titles.
+Lists every worktree of the repo you are in, with the Graphite PR for its branch. `*` marks the worktree you are in. Your open PRs in that repo that have no worktree are listed too, with `none` as the worktree. Rows are ordered by PR number, highest first, with the trunk on top and worktrees with no PR last. Pass `-u` to show Graphite links instead of PR titles.
 
 ```
    arini3                            trunk
