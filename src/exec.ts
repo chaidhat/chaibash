@@ -21,9 +21,10 @@ export async function run(program: string, args: string[], cwd?: string): Promis
 /**
  * Runs a program without a shell, showing its output live in the terminal.
  * Use it for slow steps like installs, where the user should see progress. Throws when the program fails.
+ * The program's output goes to stderr, so `chai`'s own stdout stays clean for results like a path.
  */
 export async function runLive(program: string, args: string[], cwd?: string): Promise<void> {
-  const child = spawn(program, args, { cwd, stdio: "inherit" });
+  const child = spawn(program, args, { cwd, stdio: ["inherit", process.stderr, process.stderr] });
   const exitCode = await new Promise<number | null>((resolve, reject) => {
     child.once("error", reject);
     child.once("close", resolve);

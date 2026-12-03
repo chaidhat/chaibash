@@ -53,6 +53,12 @@ export interface NumberedPullRequest extends BranchPullRequest {
   isCrossRepository: boolean;
 }
 
+/** Turns a command-line argument like `6901` into a PR number, or null when it is not one. */
+export function parsePrNumber(arg: string): number | null {
+  if (!/^[1-9][0-9]*$/.test(arg)) return null;
+  return Number(arg);
+}
+
 /** Looks up one pull request in this repo by its number. */
 export async function pullRequestByNumber(number: number, cwd: string): Promise<NumberedPullRequest> {
   const output = await run(

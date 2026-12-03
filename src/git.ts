@@ -8,6 +8,13 @@ export interface Worktree {
   head: string | null;
 }
 
+/** Returns the main checkout's folder. git always lists it first, before any linked worktrees. */
+export function mainWorktreePath(worktrees: Worktree[]): string {
+  const main = worktrees[0];
+  if (!main) throw new Error("git listed no worktrees for this repo");
+  return main.path;
+}
+
 /** Returns the top-level folder of the git worktree that contains `cwd`. */
 export async function repoTopLevel(cwd: string): Promise<string> {
   try {

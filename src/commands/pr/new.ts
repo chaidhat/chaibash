@@ -1,8 +1,17 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { runLive } from "../../exec.js";
-import { addWorktree, commitsBehindOrigin, fetchFromOrigin, listWorktrees, localBranchExists, removeWorktreeAndBranch, validBranchName } from "../../git.js";
-import { pullRequestByNumber } from "../../github.js";
+import { installDependencies } from "../../dependencies.js";
+import {
+  addWorktree,
+  commitsBehindOrigin,
+  fetchFromOrigin,
+  listWorktrees,
+  localBranchExists,
+  mainWorktreePath,
+  removeWorktreeAndBranch,
+  validBranchName,
+} from "../../git.js";
+import { parsePrNumber, pullRequestByNumber } from "../../github.js";
 import { trackBranch } from "../../graphite.js";
 
 /** Long-lived branches a new stack can start from, instead of an open PR. */
@@ -31,16 +40,14 @@ export async function newPr(baseArg: string, nameArg: string): Promise<void> {
     listWorktrees(cwd),
   ]);
 
-  // git lists the main checkout first, so new worktrees go in its `.worktrees/` folder wherever this is run from.
-  const mainPath = worktrees[0]?.path;
-  if (!mainPath) throw new Error("git listed no worktrees for this repo");
-  const worktreePath = path.join(mainPath, ".worktrees", name);
+  // New worktrees go in the main checkout's `.worktrees/` folder wherever this is run from.
+  const worktreePath = path.join(mainWorktreePath(worktrees), ".worktrees", name);
 
   // Checked up front so the cleanup below only ever removes what this command created.
   if (await localBranchExists(name, cwd)) throw new Error(`branch \`${name}\` already exists`);
   if (existsSync(worktreePath)) throw new Error(`${worktreePath} already exists`);
 
-  console.log(`Creating ${worktreePath} on top of ${base.label}`);
+  console.error(`Creating ${worktreePath} on top of ${base.label}`);
   try {
     await addWorktree(worktreePath, name, base.startPoint, cwd);
     await trackBranch(name, base.parent, worktreePath);
@@ -77,8 +84,8 @@ async function resolveBase(baseArg: string, cwd: string): Promise<Base> {
     return { parent: baseArg, startPoint: baseArg, label: baseArg };
   }
 
-  const prNumber = Number(baseArg);
-  if (!Number.isInteger(prNumber) || prNumber <= 0) {
+  const prNumber = parsePrNumber(baseArg);
+  if (prNumber === null) {
     throw new Error(`\`${baseArg}\` is not a PR number or one of ${BASE_BRANCHES.join(", ")}`);
   }
   const pr = await pullRequestByNumber(prNumber, cwd);
@@ -92,16 +99,4 @@ async function resolveBase(baseArg: string, cwd: string): Promise<Base> {
     throw new Error(`PR #${pr.number}'s branch \`${pr.headRefName}\` is not on this computer. Run \`gt get ${pr.headRefName}\` first`);
   }
   return { parent: pr.headRefName, startPoint: pr.headRefName, label: `#${pr.number} (${pr.headRefName})` };
-}
-
-/** Runs `bun install` when the worktree uses bun. Runs it inside the devenv shell when the repo has one, since bun comes from there. */
-async function installDependencies(worktreePath: string): Promise<void> {
-  if (!existsSync(path.join(worktreePath, "bun.lock"))) return;
-  if (existsSync(path.join(worktreePath, "devenv.nix"))) {
-    console.log("Running `bun install` in the devenv shell");
-    await runLive("devenv", ["shell", "bun", "install"], worktreePath);
-  } else {
-    console.log("Running `bun install`");
-    await runLive("bun", ["install"], worktreePath);
-  }
 }
