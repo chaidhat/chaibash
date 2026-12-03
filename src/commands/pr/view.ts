@@ -15,15 +15,17 @@ import {
 import { parsePrNumber, pullRequestByNumber } from "../../github.js";
 
 /**
- * `chai pr view <pr-number> <file>`: prints the full path of `<file>` in the worktree for that PR's branch.
+ * `chai pr view <pr-number> [file]`: prints the full path of `[file]` in the worktree for that PR's branch,
+ * or the worktree's own folder when no file is given.
  * Creates `.worktrees/<branch>` first when the branch is not checked out anywhere.
  * Only the path goes to stdout, so `code "$(chai pr view 6901 Denials.tsx)"` works. Progress goes to stderr.
  */
-export async function viewPr(prNumberArg: string, fileArg: string): Promise<void> {
+export async function viewPr(prNumberArg: string, fileArg: string | undefined): Promise<void> {
   const cwd = process.cwd();
   const prNumber = parsePrNumber(prNumberArg);
   if (prNumber === null) throw new Error(`\`${prNumberArg}\` is not a PR number`);
-  const relativeFile = relativeFilePath(fileArg);
+  // Checked before any lookup or worktree creation, so a bad path fails fast.
+  const relativeFile = fileArg === undefined ? null : relativeFilePath(fileArg);
 
   const [pr, worktrees] = await Promise.all([pullRequestByNumber(prNumber, cwd), listWorktrees(cwd)]);
   if (pr.isCrossRepository) {
@@ -34,7 +36,7 @@ export async function viewPr(prNumberArg: string, fileArg: string): Promise<void
     worktrees.find((worktree) => worktree.branch === branch)?.path ??
     (await createWorktree(branch, freeWorktreePath(mainWorktreePath(worktrees), branch), cwd));
 
-  console.log(await findFile(worktreePath, relativeFile));
+  console.log(relativeFile === null ? worktreePath : await findFile(worktreePath, relativeFile));
 }
 
 /** Checks `<file>` is a path inside the repo, like `mb2/src/Denials.tsx` or just `Denials.tsx`, and tidies it. */

@@ -24,9 +24,9 @@ pr.command("new")
   .action(newPr);
 
 pr.command("view")
-  .description("Print the full path of a file in a PR's worktree, creating the worktree first if needed")
+  .description("Print where a PR's worktree is, or the full path of a file in it, creating the worktree first if needed")
   .argument("<pr-number>", "the PR whose worktree to look in")
-  .argument("<file>", "path from the repo's top folder, or just its end when that is unique, like Denials.tsx")
+  .argument("[file]", "path from the repo's top folder, or just its end when that is unique, like Denials.tsx")
   .action(viewPr);
 
 pr.command("clean")

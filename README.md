@@ -44,11 +44,12 @@ For `master`, `main` or `staging`, it starts from your local copy of that branch
 
 It refuses PRs that are merged, closed, or from a fork, PR branches that are not on this computer (run `gt get <branch>` first), and names whose branch or folder already exists. If any step before `bun install` fails, it removes the new worktree and branch so you can retry with the same name.
 
-### `chai pr view <pr-number> <file>`
+### `chai pr view <pr-number> [file]`
 
-Prints the full path of a file in the worktree for that PR's branch, and nothing else, so you can pass it to other commands:
+Prints the full path of a file in the worktree for that PR's branch, and nothing else, so you can pass it to other commands. Without a file, it prints the worktree's folder.
 
 ```sh
+cd "$(chai pr view 6901)"
 code "$(chai pr view 6901 mb2/src/Denials.tsx)"
 cd "$(dirname "$(chai pr view 6901 Denials.tsx)")"
 ```
