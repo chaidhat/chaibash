@@ -46,7 +46,9 @@ It refuses PRs that are merged, closed, or from a fork, PR branches that are not
 
 ### `chai pr view <pr-number> [file]`
 
-Prints the full path of a file in the worktree for that PR's branch, and nothing else, so you can pass it to other commands. Without a file, it prints the worktree's folder.
+Copies the full path of a file in the worktree for that PR's branch to the clipboard, and says `Copied to clipboard`. Without a file, it copies the worktree's folder.
+
+When its output is captured or piped, it prints only the path instead, so you can pass it to other commands:
 
 ```sh
 cd "$(chai pr view 6901)"
