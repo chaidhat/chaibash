@@ -25,10 +25,9 @@ export async function listPrs(options: { urls: boolean }): Promise<void> {
   const checkedOutBranches = new Set(worktreeRows.map((row) => row.worktree.branch));
   const prOnlyRows: Row[] = myOpenPrs
     .filter((pr) => !checkedOutBranches.has(pr.headRefName))
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .map((pr) => ({ worktree: null, isCurrent: false, isTrunk: false, pr }));
 
-  const table = [...worktreeRows, ...prOnlyRows].map((row) => [
+  const table = [...worktreeRows, ...prOnlyRows].sort(byPrNumber).map((row) => [
     row.isCurrent ? "*" : " ",
     row.worktree ? displayPath(row.worktree.path, mainPath) : NONE,
     row.pr ? `#${row.pr.number}` : "",
@@ -36,6 +35,14 @@ export async function listPrs(options: { urls: boolean }): Promise<void> {
     row.pr ? (options.urls ? graphiteUrl(row.pr.url) : row.pr.title) : "",
   ]);
   printTable(table);
+}
+
+/**
+ * Orders rows by PR number, oldest PR first, whether or not they have a worktree.
+ * The trunk stays on top, and worktrees with no PR go last, in git's order.
+ */
+function byPrNumber(a: Row, b: Row): number {
+  return Number(b.isTrunk) - Number(a.isTrunk) || (a.pr?.number ?? Infinity) - (b.pr?.number ?? Infinity);
 }
 
 /** Shows worktrees relative to the main checkout, so `.worktrees/foo` instead of a long absolute path. */
