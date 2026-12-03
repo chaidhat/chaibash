@@ -44,6 +44,19 @@ For `master`, `main` or `staging`, it starts from your local copy of that branch
 
 It refuses PRs that are merged, closed, or from a fork, PR branches that are not on this computer (run `gt get <branch>` first), and names whose branch or folder already exists. If any step before `bun install` fails, it removes the new worktree and branch so you can retry with the same name.
 
+### `chai pr view <pr-number> <file>`
+
+Prints the full path of a file in the worktree for that PR's branch, and nothing else, so you can pass it to other commands:
+
+```sh
+code "$(chai pr view 6901 mb2/src/Denials.tsx)"
+cd "$(dirname "$(chai pr view 6901 Denials.tsx)")"
+```
+
+`<file>` is a path from the repo's top folder, or just its end (like `Denials.tsx`) when only one file ends that way. When it matches several files, it lists them.
+
+When the PR's branch is not checked out in any worktree, it first creates `.worktrees/<branch>` (or `<branch>-2` when that folder is taken) and runs `bun install` like `chai pr new`. It uses your local branch when there is one, otherwise it downloads the branch from origin. Progress goes to stderr, so it never mixes with the printed path.
+
 ### `chai pr clean`
 
 Removes every worktree whose PR is merged or closed. Run it from anywhere in the repo.

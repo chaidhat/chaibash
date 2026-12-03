@@ -80,6 +80,22 @@ export async function commitsBehindOrigin(branch: string, cwd: string): Promise<
   return Number((await run("git", ["rev-list", "--count", `${branch}..origin/${branch}`], cwd)).trim());
 }
 
+/** Creates a new worktree at `worktreePath` that checks out the existing local branch `branch`. */
+export async function addWorktreeForBranch(worktreePath: string, branch: string, cwd: string): Promise<void> {
+  await run("git", ["worktree", "add", worktreePath, branch], cwd);
+}
+
+/** Creates a new worktree at `worktreePath` with a new local branch `branch` that follows `origin/<branch>`. */
+export async function addWorktreeFromOrigin(worktreePath: string, branch: string, cwd: string): Promise<void> {
+  await run("git", ["worktree", "add", "--track", "-b", branch, worktreePath, `origin/${branch}`], cwd);
+}
+
+/** Lists the worktree's files, relative to its top folder: committed files plus new files that are not ignored. */
+export async function worktreeFiles(worktreePath: string): Promise<string[]> {
+  const output = await run("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], worktreePath);
+  return [...new Set(output.split("\0").filter(Boolean))];
+}
+
 /** Downloads the latest `branch` from `origin`, updating `origin/<branch>`. */
 export async function fetchFromOrigin(branch: string, cwd: string): Promise<void> {
   try {
@@ -104,6 +120,11 @@ export async function removeWorktree(worktreePath: string, cwd: string): Promise
  * Used to undo `addWorktree`, which can fail partway and leave only some of them behind.
  */
 export async function removeWorktreeAndBranch(worktreePath: string, branch: string, cwd: string): Promise<void> {
-  if (existsSync(worktreePath)) await run("git", ["worktree", "remove", "--force", worktreePath], cwd);
+  await discardWorktree(worktreePath, cwd);
   if (await localBranchExists(branch, cwd)) await run("git", ["branch", "-D", branch], cwd);
+}
+
+/** Removes a worktree even with changes in it, keeping its branch. Used to undo a worktree this run just created. */
+export async function discardWorktree(worktreePath: string, cwd: string): Promise<void> {
+  if (existsSync(worktreePath)) await run("git", ["worktree", "remove", "--force", worktreePath], cwd);
 }

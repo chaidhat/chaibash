@@ -3,6 +3,7 @@ import { Command } from "commander";
 import { cleanPrs } from "./commands/pr/clean.js";
 import { listPrs } from "./commands/pr/ls.js";
 import { newPr } from "./commands/pr/new.js";
+import { viewPr } from "./commands/pr/view.js";
 
 const program = new Command()
   .name("chai")
@@ -21,6 +22,12 @@ pr.command("new")
   .argument("<base>", "number of the open PR to stack on, or master, main or staging to start a new stack")
   .argument("<name>", "name of the new branch and its .worktrees/ folder")
   .action(newPr);
+
+pr.command("view")
+  .description("Print the full path of a file in a PR's worktree, creating the worktree first if needed")
+  .argument("<pr-number>", "the PR whose worktree to look in")
+  .argument("<file>", "path from the repo's top folder, or just its end when that is unique, like Denials.tsx")
+  .action(viewPr);
 
 pr.command("clean")
   .description("Remove worktrees whose PR is merged or closed, keeping their branches")
