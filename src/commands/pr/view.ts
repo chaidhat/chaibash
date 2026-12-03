@@ -19,8 +19,9 @@ import { parsePrNumber, pullRequestByNumber } from "../../github.js";
  * `chai pr view <pr-number> [file]`: prints the full path of `[file]` in the worktree for that PR's branch,
  * or the worktree's own folder when no file is given.
  * Creates `.worktrees/<branch>` first when the branch is not checked out anywhere.
- * Copies the path to the clipboard. In a terminal it only says so. When stdout is captured or piped,
- * it prints the path instead, so `code "$(chai pr view 6901 Denials.tsx)"` works. Progress goes to stderr.
+ * Prints the path and copies it to the clipboard. Only the path goes to stdout, and the
+ * "Copied to clipboard" line only shows in a terminal, so `code "$(chai pr view 6901 Denials.tsx)"` works.
+ * Progress goes to stderr.
  */
 export async function viewPr(prNumberArg: string, fileArg: string | undefined): Promise<void> {
   const cwd = process.cwd();
@@ -40,14 +41,8 @@ export async function viewPr(prNumberArg: string, fileArg: string | undefined): 
 
   const result = relativeFile === null ? worktreePath : await findFile(worktreePath, relativeFile);
 
-  if (!process.stdout.isTTY) console.log(result);
-  try {
-    await copyToClipboard(result);
-  } catch (error) {
-    // Still show the path in a terminal, so the copy failing never hides the answer.
-    if (process.stdout.isTTY) console.log(result);
-    throw error;
-  }
+  console.log(result);
+  await copyToClipboard(result);
   if (process.stdout.isTTY) console.log("Copied to clipboard");
 }
 

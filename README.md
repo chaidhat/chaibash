@@ -46,9 +46,15 @@ It refuses PRs that are merged, closed, or from a fork, PR branches that are not
 
 ### `chai pr view <pr-number> [file]`
 
-Copies the full path of a file in the worktree for that PR's branch to the clipboard, and says `Copied to clipboard`. Without a file, it copies the worktree's folder.
+Prints the full path of a file in the worktree for that PR's branch, copies it to the clipboard, and says `Copied to clipboard` on the next line. Without a file, it does the same for the worktree's folder.
 
-When its output is captured or piped, it prints only the path instead, so you can pass it to other commands:
+```
+% chai pr view 6901 package.json
+/Users/chai/code/arini3/.worktrees/lockbox-denial-versions/package.json
+Copied to clipboard
+```
+
+When its output is captured or piped, it prints only the path, so you can pass it to other commands:
 
 ```sh
 cd "$(chai pr view 6901)"
