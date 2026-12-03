@@ -1,9 +1,9 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { runLive } from "../exec.js";
-import { addWorktree, commitsBehindOrigin, fetchFromOrigin, listWorktrees, localBranchExists, removeWorktreeAndBranch, validBranchName } from "../git.js";
-import { pullRequestByNumber } from "../github.js";
-import { trackBranch } from "../graphite.js";
+import { runLive } from "../../exec.js";
+import { addWorktree, commitsBehindOrigin, fetchFromOrigin, listWorktrees, localBranchExists, removeWorktreeAndBranch, validBranchName } from "../../git.js";
+import { pullRequestByNumber } from "../../github.js";
+import { trackBranch } from "../../graphite.js";
 
 /** Long-lived branches a new stack can start from, instead of an open PR. */
 const BASE_BRANCHES = ["master", "main", "staging"];
@@ -19,7 +19,7 @@ interface Base {
 }
 
 /**
- * `chai new pr <base> <name>`: starts a new branch, either stacked on top of an open PR (`<base>` is its number)
+ * `chai pr new <base> <name>`: starts a new branch, either stacked on top of an open PR (`<base>` is its number)
  * or as a new stack on master, main or staging. Creates `.worktrees/<name>`, tracks the branch in Graphite,
  * installs bun dependencies when the repo uses bun, and prints the `cd` to get there.
  */

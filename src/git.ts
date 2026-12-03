@@ -82,6 +82,16 @@ export async function fetchFromOrigin(branch: string, cwd: string): Promise<void
   }
 }
 
+/** Returns true when the worktree has uncommitted changes or untracked files. Ignored files like `node_modules` do not count. */
+export async function hasLocalChanges(worktreePath: string): Promise<boolean> {
+  return (await run("git", ["status", "--porcelain"], worktreePath)).trim() !== "";
+}
+
+/** Removes a worktree but keeps its branch. git refuses when the worktree has uncommitted changes or untracked files. */
+export async function removeWorktree(worktreePath: string, cwd: string): Promise<void> {
+  await run("git", ["worktree", "remove", worktreePath], cwd);
+}
+
 /**
  * Removes a worktree and deletes its branch, skipping whichever does not exist.
  * Used to undo `addWorktree`, which can fail partway and leave only some of them behind.

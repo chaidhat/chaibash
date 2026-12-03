@@ -13,7 +13,7 @@ After changing code, run `npm run build` (or keep `npm run dev` running). The li
 
 ## Commands
 
-### `chai ls`
+### `chai pr ls`
 
 Lists every worktree of the repo you are in, with the Graphite PR for its branch. `*` marks the worktree you are in. Your open PRs in that repo that have no worktree are listed after, with `none` as the worktree. Pass `-u` to show Graphite links instead of PR titles.
 
@@ -26,7 +26,7 @@ Lists every worktree of the repo you are in, with the Graphite PR for its branch
 
 Needs `git` and an authenticated `gh` (GitHub CLI). PRs come from `gh pr list --head <branch>` and `gh pr list --author @me`, since Graphite PRs are GitHub PRs.
 
-### `chai new pr <base> <name>`
+### `chai pr new <base> <name>`
 
 Starts a new branch in its own worktree. `<base>` is either the number of an open PR to stack on, or `master`, `main` or `staging` to start a new stack. Run it from anywhere in the repo.
 
@@ -36,10 +36,22 @@ Starts a new branch in its own worktree. `<base>` is either the number of an ope
 4. Prints the `cd` command for the new worktree.
 
 ```sh
-chai new pr 6901 my-next-branch   # stacked on PR #6901
-chai new pr master my-new-stack   # new stack on master
+chai pr new 6901 my-next-branch   # stacked on PR #6901
+chai pr new master my-new-stack   # new stack on master
 ```
 
 For `master`, `main` or `staging`, it starts from your local copy of that branch, like `gt create` does, and warns when it is behind origin. Run `gt sync` to update it first.
 
 It refuses PRs that are merged, closed, or from a fork, PR branches that are not on this computer (run `gt get <branch>` first), and names whose branch or folder already exists. If any step before `bun install` fails, it removes the new worktree and branch so you can retry with the same name.
+
+### `chai pr clean`
+
+Removes every worktree whose PR is merged or closed. Run it from anywhere in the repo.
+
+It keeps:
+
+- Branches, so commits that never made it into a closed PR are not lost. Run `gt sync` to delete merged branches.
+- Worktrees with uncommitted changes or untracked files.
+- The worktree you are in.
+
+It exits with an error when it keeps any finished worktree, after trying all of them.
