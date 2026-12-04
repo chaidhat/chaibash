@@ -9,14 +9,13 @@ export interface PullRequest {
   isDraft: boolean;
   url: string;
   createdAt: string;
-}
-
-/** A pull request plus the branch it was opened from. */
-export interface BranchPullRequest extends PullRequest {
+  /** The branch the PR was opened from. */
   headRefName: string;
+  /** The branch the PR merges into. For a Graphite stack, that is the PR below it, or the trunk for the bottom PR. */
+  baseRefName: string;
 }
 
-const PR_FIELDS = "number,title,state,isDraft,url,createdAt";
+const PR_FIELDS = "number,title,state,isDraft,url,createdAt,headRefName,baseRefName";
 
 /**
  * Finds the pull request whose head is `branch`, using the GitHub CLI.
@@ -38,17 +37,17 @@ export async function pullRequestForBranch(branch: string, cwd: string): Promise
  * Lists every open pull request the signed-in GitHub user authored in this repo.
  * `gh pr list` returns 30 by default, so the limit is raised to make sure none are cut off.
  */
-export async function myOpenPullRequests(cwd: string): Promise<BranchPullRequest[]> {
+export async function myOpenPullRequests(cwd: string): Promise<PullRequest[]> {
   const output = await run(
     "gh",
-    ["pr", "list", "--author", "@me", "--state", "open", "--limit", "1000", "--json", `${PR_FIELDS},headRefName`],
+    ["pr", "list", "--author", "@me", "--state", "open", "--limit", "1000", "--json", PR_FIELDS],
     cwd,
   );
-  return JSON.parse(output) as BranchPullRequest[];
+  return JSON.parse(output) as PullRequest[];
 }
 
 /** A pull request looked up by number, with where its branch lives. */
-export interface NumberedPullRequest extends BranchPullRequest {
+export interface NumberedPullRequest extends PullRequest {
   /** True when the PR comes from a fork, so its branch is not in this repo. */
   isCrossRepository: boolean;
 }
@@ -63,7 +62,7 @@ export function parsePrNumber(arg: string): number | null {
 export async function pullRequestByNumber(number: number, cwd: string): Promise<NumberedPullRequest> {
   const output = await run(
     "gh",
-    ["pr", "view", String(number), "--json", `${PR_FIELDS},headRefName,isCrossRepository`],
+    ["pr", "view", String(number), "--json", `${PR_FIELDS},isCrossRepository`],
     cwd,
   );
   return JSON.parse(output) as NumberedPullRequest;

@@ -15,13 +15,15 @@ After changing code, run `npm run build` (or keep `npm run dev` running). The li
 
 ### `chai pr ls`
 
-Lists every worktree of the repo you are in, with the Graphite PR for its branch. `*` marks the worktree you are in. Your open PRs in that repo that have no worktree are listed too, with `none` as the worktree. Rows are ordered by PR number, highest first, with the trunk on top and worktrees with no PR last. Pass `-u` to show Graphite links instead of PR titles.
+Lists every worktree of the repo you are in, with the Graphite PR for its branch. `*` marks the worktree you are in. Your open PRs in that repo that have no worktree are listed too, with `none` as the worktree. PRs are grouped into their Graphite stacks, marked with `┌ │ └` on the left. Within a stack, the PR closest to the trunk is at the bottom and the farthest is at the top. Stacks, and PRs that are not stacked, are ordered by their highest PR number, highest first. The trunk is on top and worktrees with no PR are last. A PR counts as stacked on another when its base branch on GitHub is that PR's branch. Pass `-u` to show Graphite links instead of PR titles.
 
 ```
-   arini3                            trunk
-*  .worktrees/carc-on-invoice  #6891  open  mb2/lockbox: send Gemini a response schema
-   .worktrees/scratch                 no PR
-   none                        #6895  open  mb2/lockbox: extract CARC and RARC codes
+*    arini3                                 trunk
+  ┌  .worktrees/denial-types         #6970  open   mb2/lockbox: tab Denials by denial type
+  │  .worktrees/denials-pass         #6995  open   mb2/lockbox: add denials pass
+  └  .worktrees/denial-dashboard     #6931  open   mb2/lockbox: scrap denials page
+     none                            #6964  draft  mb2/lockbox-agent: declare pypdf for resolve_denials
+     .worktrees/scratch                     no PR
 ```
 
 Needs `git` and an authenticated `gh` (GitHub CLI). PRs come from `gh pr list --head <branch>` and `gh pr list --author @me`, since Graphite PRs are GitHub PRs.

@@ -3,6 +3,7 @@ import { stripVTControlCharacters, styleText } from "node:util";
 import type { Worktree } from "../../git.js";
 import { graphiteUrl, myOpenPullRequests, type PullRequest } from "../../github.js";
 import { worktreePullRequests } from "../../worktreePullRequests.js";
+import { orderByStack, type StackMark } from "./stacks.js";
 
 const NONE = styleText("gray", "none");
 
@@ -14,9 +15,12 @@ interface Row {
   pr: PullRequest | null;
 }
 
+const STACK_MARKS: Record<StackMark, string> = { top: "┌", middle: "│", bottom: "└", alone: " " };
+
 /**
  * `chai pr ls`: lists every worktree of the current repo with the PR for its branch,
- * then my open PRs that have no worktree, with `none` where there is no worktree.
+ * plus my open PRs that have no worktree, with `none` where there is no worktree.
+ * The trunk comes first, then PRs grouped into their Graphite stacks, then worktrees with no PR.
  */
 export async function listPrs(options: { urls: boolean }): Promise<void> {
   const cwd = process.cwd();
@@ -27,25 +31,22 @@ export async function listPrs(options: { urls: boolean }): Promise<void> {
     .filter((pr) => !checkedOutBranches.has(pr.headRefName))
     .map((pr) => ({ worktree: null, isCurrent: false, isTrunk: false, pr }));
 
-  const table = [...worktreeRows, ...prOnlyRows].sort(byPrNumber).map((row) => [
-    row.isCurrent ? "*" : " ",
+  const allRows: Row[] = [...worktreeRows, ...prOnlyRows];
+  const prRows = allRows.filter((row): row is Row & { pr: PullRequest } => row.pr !== null);
+  const ordered = [
+    ...allRows.filter((row) => row.isTrunk).map((row) => ({ row, mark: STACK_MARKS.alone })),
+    ...orderByStack(prRows).map(({ item, mark }) => ({ row: item as Row, mark: STACK_MARKS[mark] })),
+    ...allRows.filter((row) => !row.isTrunk && !row.pr).map((row) => ({ row, mark: STACK_MARKS.alone })),
+  ];
+
+  const table = ordered.map(({ row, mark }) => [
+    `${row.isCurrent ? "*" : " "} ${mark}`,
     row.worktree ? displayPath(row.worktree.path, mainPath) : NONE,
     row.pr ? `#${row.pr.number}` : "",
     row.pr ? stateLabel(row.pr) : noPrLabel(row),
     row.pr ? (options.urls ? graphiteUrl(row.pr.url) : row.pr.title) : "",
   ]);
   printTable(table);
-}
-
-/**
- * Orders rows by PR number, newest (highest) PR first, whether or not they have a worktree.
- * The trunk stays on top, and worktrees with no PR go last, in git's order.
- */
-function byPrNumber(a: Row, b: Row): number {
-  if (a.isTrunk !== b.isTrunk) return a.isTrunk ? -1 : 1;
-  if (a.pr && b.pr) return b.pr.number - a.pr.number;
-  if (a.pr || b.pr) return a.pr ? -1 : 1;
-  return 0;
 }
 
 /** Shows worktrees relative to the main checkout, so `.worktrees/foo` instead of a long absolute path. */
