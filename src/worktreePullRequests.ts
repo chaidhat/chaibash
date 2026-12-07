@@ -12,7 +12,9 @@ export interface WorktreePullRequest {
 }
 
 /** Lists every worktree of the repo that contains `cwd`, with the PR for each worktree's branch. */
-export async function worktreePullRequests(cwd: string): Promise<{ mainPath: string; rows: WorktreePullRequest[] }> {
+export async function worktreePullRequests(
+  cwd: string,
+): Promise<{ mainPath: string; trunk: string; rows: WorktreePullRequest[] }> {
   const current = await repoTopLevel(cwd);
   const [worktrees, trunk] = await Promise.all([listWorktrees(cwd), defaultBranch(cwd)]);
   // git lists the main checkout first.
@@ -30,5 +32,5 @@ export async function worktreePullRequests(cwd: string): Promise<{ mainPath: str
       };
     }),
   );
-  return { mainPath, rows };
+  return { mainPath, trunk, rows };
 }
