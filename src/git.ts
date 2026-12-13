@@ -6,6 +6,8 @@ export interface Worktree {
   /** Short branch name, or null when the worktree has a detached HEAD or is bare. */
   branch: string | null;
   head: string | null;
+  /** True when the worktree's folder is gone, so `git worktree prune` would remove it. */
+  prunable: boolean;
 }
 
 /** Returns the main checkout's folder. git always lists it first, before any linked worktrees. */
@@ -38,9 +40,10 @@ export function parseWorktreePorcelain(output: string): Worktree[] {
     for (const line of block.split("\n")) {
       const [key, ...rest] = line.split(" ");
       const value = rest.join(" ");
-      if (key === "worktree") worktree = { path: value, branch: null, head: null };
+      if (key === "worktree") worktree = { path: value, branch: null, head: null, prunable: false };
       else if (worktree && key === "HEAD") worktree.head = value;
       else if (worktree && key === "branch") worktree.branch = value.replace(/^refs\/heads\//, "");
+      else if (worktree && key === "prunable") worktree.prunable = true;
     }
     if (worktree) worktrees.push(worktree);
   }
@@ -108,6 +111,11 @@ export async function fetchFromOrigin(branch: string, cwd: string): Promise<void
 /** Returns true when the worktree has uncommitted changes or untracked files. Ignored files like `node_modules` do not count. */
 export async function hasLocalChanges(worktreePath: string): Promise<boolean> {
   return (await run("git", ["status", "--porcelain"], worktreePath)).trim() !== "";
+}
+
+/** Removes git's record of every worktree whose folder is gone. Their branches are kept. */
+export async function pruneWorktrees(cwd: string): Promise<void> {
+  await run("git", ["worktree", "prune"], cwd);
 }
 
 /** Removes a worktree but keeps its branch. git refuses when the worktree has uncommitted changes or untracked files. */

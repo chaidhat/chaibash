@@ -84,6 +84,8 @@ chai pr diff 6901   # leaf diff https://github.com/<owner>/<repo>/pull/6901
 
 Removes every worktree whose PR is merged or closed. Run it from anywhere in the repo.
 
+It first removes every worktree whose folder is gone, for example one deleted with `rm -rf`, whatever its PR. Its branch is kept.
+
 It keeps:
 
 - Branches, so commits that never made it into a closed PR are not lost. Run `gt sync` to delete merged branches.
