@@ -60,12 +60,21 @@ function highestPrNumber<T extends { pr: PullRequest | null }>(node: StackNode<T
  *
  * The first child stays in its parent's column, and each further child moves one column right.
  * Children are drawn one after another, with `│` carrying earlier columns down to the parent.
+ * `below` is the graph for extra lines printed under a row, carrying every column still open down to the next row.
  */
-export function drawStackGraph<T>(node: StackNode<T>, marker: (item: T) => string): { graph: string; item: T }[] {
+export function drawStackGraph<T>(
+  node: StackNode<T>,
+  marker: (item: T) => string,
+  hasParent = false,
+): { graph: string; below: string; item: T }[] {
   const rows = node.children.flatMap((child, column) =>
-    drawStackGraph(child, marker).map((row) => ({ graph: "│ ".repeat(column) + row.graph, item: row.item })),
+    drawStackGraph(child, marker, true).map((row) => ({
+      graph: "│ ".repeat(column) + row.graph,
+      below: "│ ".repeat(column) + row.below,
+      item: row.item,
+    })),
   );
   const joins = node.children.slice(1).map((_, i) => (i === node.children.length - 2 ? "─┘" : "─┴"));
-  rows.push({ graph: marker(node.item) + joins.join(""), item: node.item });
+  rows.push({ graph: marker(node.item) + joins.join(""), below: hasParent ? "│" : "", item: node.item });
   return rows;
 }

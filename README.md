@@ -15,17 +15,30 @@ After changing code, run `npm run build` (or keep `npm run dev` running). The li
 
 ### `chai pr ls`
 
-Lists every worktree of the repo you are in with the Graphite PR for its branch, plus your open PRs that have no worktree (shown as `none`). It draws them as a stack graph like `gt log short`: the trunk at the bottom, each stack going up from it, side branches for forks, and `◉` on the worktree you are in. Worktrees with no PR are listed below the graph. A worktree whose folder is gone is marked `(folder gone)`, with a warning at the end to run `chai pr clean`. Pass `-u` to show Graphite links instead of PR titles.
+Lists every worktree of the repo you are in with the Graphite PR for its branch, plus your open PRs that have no worktree (shown as `none`). It draws them as a stack graph like `gt log short`: the trunk at the bottom, each stack going up from it, side branches for forks, and `◉` on the worktree you are in. Worktrees with no PR are listed below the graph. A worktree whose folder is gone is marked `(folder gone)`, with a warning at the end to run `chai pr clean`. Each entry puts its PR number and state, title and worktree on lines of their own, so the list still reads in a narrow terminal. Pass `-u` to show Graphite links instead of PR titles.
 
 ```
-◯        .worktrees/denials-data-map    #7072  open    mb2/lockbox: keep Denials Data Map live
-│ ◯      none                           #7027  open    mb2/lockbox: break denial types into reasons
-│ │ ◯    .worktrees/denial-overview     #7026  closed  mb2/lockbox: denial money, rates and trend
-│ ◯─┘    none                           #7025  open    mb2/lockbox: show denial source on PDF
-│ ◯      .worktrees/denial-cdt-chart    #6936  open    mb2/lockbox: add denials chart
-│ │ ◯    none                           #6964  draft   mb2/lockbox-agent: declare pypdf for resolve_denials
-◉─┴─┘    arini3                                trunk
-         .worktrees/denials-local-seed         no PR
+◯  #7072  open
+│  mb2/lockbox: keep Denials Data Map live
+│  .worktrees/denials-data-map
+│
+│ ◯  #7027  open
+│ │  mb2/lockbox: break denial types into reasons
+│ │  none
+│ │
+│ │ ◯  #7026  closed
+│ │ │  mb2/lockbox: denial money, rates and trend
+│ │ │  .worktrees/denial-overview
+│ │ │
+│ ◯─┘  #7025  open
+│ │    mb2/lockbox: show denial source on PDF
+│ │    none
+│ │
+◉─┘  trunk
+     arini3
+
+no PR
+.worktrees/denials-local-seed
 ```
 
 Stacks come from GitHub: a PR is stacked on another when its base branch is that PR's branch, which is how Graphite opens stacked PRs. So the graph can differ from `gt log short` until you run `gt submit` or `gt sync`. Stacks with the highest PR numbers are drawn leftmost.

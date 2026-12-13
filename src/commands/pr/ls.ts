@@ -1,5 +1,5 @@
 import path from "node:path";
-import { stripVTControlCharacters, styleText } from "node:util";
+import { styleText } from "node:util";
 import type { Worktree } from "../../git.js";
 import { graphiteUrl, myOpenPullRequests, type PullRequest } from "../../github.js";
 import { worktreePullRequests } from "../../worktreePullRequests.js";
@@ -25,6 +25,7 @@ interface Row {
  * plus my open PRs that have no worktree, with `none` where there is no worktree.
  * Draws them as a stack graph like `gt log short`: the trunk at the bottom, each stack going up from it,
  * and `◉` on the worktree you are in. Worktrees with no PR are listed below the graph.
+ * Each row's fields go on lines of their own, so the list still reads in a narrow terminal.
  */
 export async function listPrs(options: { urls: boolean }): Promise<void> {
   const cwd = process.cwd();
@@ -48,16 +49,20 @@ export async function listPrs(options: { urls: boolean }): Promise<void> {
   const graph = drawStackGraph({ item: trunkRow, children: onTrunk.sort(newestStackFirst) }, (row) =>
     row.isCurrent ? "◉" : "◯",
   );
-  const noPrRows = allRows.filter((row) => !row.isTrunk && !row.pr).map((item) => ({ graph: item.isCurrent ? "◉" : " ", item }));
+  const noPrRows = allRows
+    .filter((row) => !row.isTrunk && !row.pr)
+    .map((item) => ({ graph: item.isCurrent ? "◉" : "", below: "", item }));
 
-  const table = [...graph, ...noPrRows].map(({ graph: lines, item: row }) => [
-    lines,
-    row.worktree ? worktreeLabel(row.worktree, mainPath) : row.bareBranch ? styleText("gray", row.bareBranch) : NONE,
-    row.pr ? `#${row.pr.number}` : "",
-    row.pr ? stateLabel(row.pr) : noPrLabel(row),
-    row.pr ? (options.urls ? graphiteUrl(row.pr.url) : row.pr.title) : "",
-  ]);
-  printTable(table);
+  const entries = [...graph, ...noPrRows].map(({ graph: lines, below, item: row }) => ({
+    graph: lines,
+    below,
+    lines: [
+      row.pr ? `#${row.pr.number}  ${stateLabel(row.pr)}` : noPrLabel(row),
+      ...(row.pr ? [options.urls ? graphiteUrl(row.pr.url) : row.pr.title] : []),
+      row.worktree ? worktreeLabel(row.worktree, mainPath) : row.bareBranch ? styleText("gray", row.bareBranch) : NONE,
+    ],
+  }));
+  printEntries(entries);
 
   const missing = worktreeRows.filter((row) => row.worktree.prunable).length;
   if (missing > 0) {
@@ -95,13 +100,17 @@ export function stateLabel(pr: PullRequest): string {
   return styleText("red", "closed");
 }
 
-/** Prints columns padded to the widest cell. Uses visible width so color codes do not break alignment. */
-function printTable(rows: string[][]): void {
-  const width = (cell: string) => stripVTControlCharacters(cell).length;
-  const columnCount = Math.max(0, ...rows.map((row) => row.length));
-  const widths = Array.from({ length: columnCount }, (_, i) => Math.max(...rows.map((row) => width(row[i] ?? ""))));
-  for (const row of rows) {
-    const line = row.map((cell, i) => (i === row.length - 1 ? cell : cell + " ".repeat((widths[i] ?? 0) - width(cell))));
-    console.log(line.join("  ").trimEnd());
-  }
+/**
+ * Prints each entry's lines beside its graph row, with a line between entries.
+ * Text starts right after the entry's own graph, like `gt log`, so a wide fork elsewhere does not push it right.
+ */
+function printEntries(entries: { graph: string; below: string; lines: string[] }[]): void {
+  entries.forEach((entry, i) => {
+    const below = entry.below.padEnd(entry.graph.length);
+    entry.lines.forEach((line, j) => {
+      const gutter = j === 0 ? entry.graph : below;
+      console.log(gutter ? `${gutter}  ${line}` : line);
+    });
+    if (i < entries.length - 1) console.log(entry.below);
+  });
 }
