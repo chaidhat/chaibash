@@ -52,12 +52,22 @@ export async function listPrs(options: { urls: boolean }): Promise<void> {
 
   const table = [...graph, ...noPrRows].map(({ graph: lines, item: row }) => [
     lines,
-    row.worktree ? displayPath(row.worktree.path, mainPath) : row.bareBranch ? styleText("gray", row.bareBranch) : NONE,
+    row.worktree ? worktreeLabel(row.worktree, mainPath) : row.bareBranch ? styleText("gray", row.bareBranch) : NONE,
     row.pr ? `#${row.pr.number}` : "",
     row.pr ? stateLabel(row.pr) : noPrLabel(row),
     row.pr ? (options.urls ? graphiteUrl(row.pr.url) : row.pr.title) : "",
   ]);
   printTable(table);
+
+  const missing = worktreeRows.filter((row) => row.worktree.prunable).length;
+  if (missing > 0) {
+    console.error(styleText("yellow", `\n${missing} worktree folder${missing === 1 ? " is" : "s are"} gone. Run \`chai pr clean\` to remove them`));
+  }
+}
+
+function worktreeLabel(worktree: Worktree, mainPath: string): string {
+  const label = displayPath(worktree.path, mainPath);
+  return worktree.prunable ? styleText("yellow", `${label} (folder gone)`) : label;
 }
 
 function bareBranchRow(branch: string, isTrunk: boolean): Row {

@@ -15,7 +15,7 @@ After changing code, run `npm run build` (or keep `npm run dev` running). The li
 
 ### `chai pr ls`
 
-Lists every worktree of the repo you are in with the Graphite PR for its branch, plus your open PRs that have no worktree (shown as `none`). It draws them as a stack graph like `gt log short`: the trunk at the bottom, each stack going up from it, side branches for forks, and `◉` on the worktree you are in. Worktrees with no PR are listed below the graph. Pass `-u` to show Graphite links instead of PR titles.
+Lists every worktree of the repo you are in with the Graphite PR for its branch, plus your open PRs that have no worktree (shown as `none`). It draws them as a stack graph like `gt log short`: the trunk at the bottom, each stack going up from it, side branches for forks, and `◉` on the worktree you are in. Worktrees with no PR are listed below the graph. A worktree whose folder is gone is marked `(folder gone)`, with a warning at the end to run `chai pr clean`. Pass `-u` to show Graphite links instead of PR titles.
 
 ```
 ◯        .worktrees/denials-data-map    #7072  open    mb2/lockbox: keep Denials Data Map live
