@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 import { Command } from "commander";
 import { cleanPrs } from "./commands/pr/clean.js";
+import { diffPr } from "./commands/pr/diff.js";
+import { gotoPr } from "./commands/pr/goto.js";
 import { listPrs } from "./commands/pr/ls.js";
 import { newPr } from "./commands/pr/new.js";
-import { viewPr } from "./commands/pr/view.js";
 
 const program = new Command()
   .name("chai")
@@ -23,11 +24,16 @@ pr.command("new")
   .argument("<name>", "name of the new branch and its .worktrees/ folder")
   .action(newPr);
 
-pr.command("view")
-  .description("Open a PR's diff in leaf, or print the full path of a file in its worktree, creating the worktree first if needed")
-  .argument("<pr-number>", "the PR to open or look in")
+pr.command("goto")
+  .description("Print where a PR's worktree is, or the full path of a file in it, creating the worktree first if needed")
+  .argument("<pr-number>", "the PR whose worktree to look in")
   .argument("[file]", "path from the repo's top folder, or just its end when that is unique, like Denials.tsx")
-  .action(viewPr);
+  .action(gotoPr);
+
+pr.command("diff")
+  .description("Open a PR's diff in leaf")
+  .argument("<pr-number>", "the PR to open")
+  .action(diffPr);
 
 pr.command("clean")
   .description("Remove worktrees whose PR is merged or closed, keeping their branches")
