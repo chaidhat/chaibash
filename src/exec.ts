@@ -1,4 +1,4 @@
-import { execFile, spawn } from "node:child_process";
+import { execFile, spawn, type StdioOptions } from "node:child_process";
 import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
@@ -24,7 +24,16 @@ export async function run(program: string, args: string[], cwd?: string): Promis
  * The program's output goes to stderr, so `chai`'s own stdout stays clean for results like a path.
  */
 export async function runLive(program: string, args: string[], cwd?: string): Promise<void> {
-  const child = spawn(program, args, { cwd, stdio: ["inherit", process.stderr, process.stderr] });
+  await runAttached(program, args, cwd, ["inherit", process.stderr, process.stderr]);
+}
+
+/** Runs a full-screen program like an editor without a shell, handing it this terminal until it exits. Throws when it fails. */
+export async function runInteractive(program: string, args: string[], cwd?: string): Promise<void> {
+  await runAttached(program, args, cwd, "inherit");
+}
+
+async function runAttached(program: string, args: string[], cwd: string | undefined, stdio: StdioOptions): Promise<void> {
+  const child = spawn(program, args, { cwd, stdio });
   const exitCode = await new Promise<number | null>((resolve, reject) => {
     child.once("error", reject);
     child.once("close", resolve);

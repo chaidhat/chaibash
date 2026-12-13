@@ -52,7 +52,13 @@ It refuses PRs that are merged, closed, or from a fork, PR branches that are not
 
 ### `chai pr view <pr-number> [file]`
 
-Prints the full path of a file in the worktree for that PR's branch, copies it to the clipboard, and says `Copied to clipboard` on the next line. Without a file, it does the same for the worktree's folder.
+Without a file, opens the PR's diff in leaf, running `leaf diff <PR url>`:
+
+```sh
+chai pr view 6901   # leaf diff https://github.com/<owner>/<repo>/pull/6901
+```
+
+With a file, prints its full path in the worktree for that PR's branch, copies it to the clipboard, and says `Copied to clipboard` on the next line.
 
 ```
 % chai pr view 6901 package.json
@@ -63,14 +69,15 @@ Copied to clipboard
 When its output is captured or piped, it prints only the path, so you can pass it to other commands:
 
 ```sh
-cd "$(chai pr view 6901)"
-code "$(chai pr view 6901 mb2/src/Denials.tsx)"
+nvim "$(chai pr view 6901 mb2/src/Denials.tsx)"
 cd "$(dirname "$(chai pr view 6901 Denials.tsx)")"
 ```
 
 `<file>` is a path from the repo's top folder, or just its end (like `Denials.tsx`) when only one file ends that way. When it matches several files, it lists them.
 
 When the PR's branch is not checked out in any worktree, it first creates `.worktrees/<branch>` (or `<branch>-2` when that folder is taken) and runs `bun install` like `chai pr new`. It uses your local branch when there is one, otherwise it downloads the branch from origin. Progress goes to stderr, so it never mixes with the printed path.
+
+Needs `leaf` on PATH for the diff.
 
 ### `chai pr clean`
 

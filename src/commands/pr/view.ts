@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { copyToClipboard } from "../../clipboard.js";
 import { installDependencies } from "../../dependencies.js";
+import { runInteractive } from "../../exec.js";
 import {
   addWorktreeForBranch,
   addWorktreeFromOrigin,
@@ -16,19 +17,32 @@ import {
 import { parsePrNumber, pullRequestByNumber } from "../../github.js";
 
 /**
- * `chai pr view <pr-number> [file]`: prints the full path of `[file]` in the worktree for that PR's branch,
- * or the worktree's own folder when no file is given.
- * Creates `.worktrees/<branch>` first when the branch is not checked out anywhere.
- * Prints the path and copies it to the clipboard. Only the path goes to stdout, and the
- * "Copied to clipboard" line only shows in a terminal, so `code "$(chai pr view 6901 Denials.tsx)"` works.
- * Progress goes to stderr.
+ * `chai pr view <pr-number> [file]`: with a file, prints its full path in the worktree for that PR's branch.
+ * Without one, opens the PR's diff in leaf (`leaf diff <PR url>`).
  */
 export async function viewPr(prNumberArg: string, fileArg: string | undefined): Promise<void> {
-  const cwd = process.cwd();
   const prNumber = parsePrNumber(prNumberArg);
   if (prNumber === null) throw new Error(`\`${prNumberArg}\` is not a PR number`);
+  if (fileArg === undefined) await diffPr(prNumber);
+  else await printFilePath(prNumber, fileArg);
+}
+
+async function diffPr(prNumber: number): Promise<void> {
+  const cwd = process.cwd();
+  const pr = await pullRequestByNumber(prNumber, cwd);
+  await runInteractive("leaf", ["diff", pr.url], cwd);
+}
+
+/**
+ * Prints the full path of `fileArg` in the worktree for the PR's branch and copies it to the clipboard.
+ * Creates `.worktrees/<branch>` first when the branch is not checked out anywhere.
+ * Only the path goes to stdout, and the "Copied to clipboard" line only shows in a terminal,
+ * so `code "$(chai pr view 6901 Denials.tsx)"` works. Progress goes to stderr.
+ */
+async function printFilePath(prNumber: number, fileArg: string): Promise<void> {
+  const cwd = process.cwd();
   // Checked before any lookup or worktree creation, so a bad path fails fast.
-  const relativeFile = fileArg === undefined ? null : relativeFilePath(fileArg);
+  const relativeFile = relativeFilePath(fileArg);
 
   const [pr, worktrees] = await Promise.all([pullRequestByNumber(prNumber, cwd), listWorktrees(cwd)]);
   if (pr.isCrossRepository) {
@@ -39,7 +53,7 @@ export async function viewPr(prNumberArg: string, fileArg: string | undefined): 
     worktrees.find((worktree) => worktree.branch === branch)?.path ??
     (await createWorktree(branch, freeWorktreePath(mainWorktreePath(worktrees), branch), cwd));
 
-  const result = relativeFile === null ? worktreePath : await findFile(worktreePath, relativeFile);
+  const result = await findFile(worktreePath, relativeFile);
 
   console.log(result);
   await copyToClipboard(result);

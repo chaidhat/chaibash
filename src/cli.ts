@@ -24,8 +24,8 @@ pr.command("new")
   .action(newPr);
 
 pr.command("view")
-  .description("Print where a PR's worktree is, or the full path of a file in it, creating the worktree first if needed")
-  .argument("<pr-number>", "the PR whose worktree to look in")
+  .description("Open a PR's diff in leaf, or print the full path of a file in its worktree, creating the worktree first if needed")
+  .argument("<pr-number>", "the PR to open or look in")
   .argument("[file]", "path from the repo's top folder, or just its end when that is unique, like Denials.tsx")
   .action(viewPr);
 
