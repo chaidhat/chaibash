@@ -108,6 +108,11 @@ export async function fetchFromOrigin(branch: string, cwd: string): Promise<void
   }
 }
 
+/** Downloads `commits` from `origin` by their IDs, so they can be diffed without a branch that points at them. */
+export async function fetchCommits(commits: string[], cwd: string): Promise<void> {
+  await run("git", ["fetch", "--quiet", "origin", ...commits], cwd);
+}
+
 /** Returns true when the worktree has uncommitted changes or untracked files. Ignored files like `node_modules` do not count. */
 export async function hasLocalChanges(worktreePath: string): Promise<boolean> {
   return (await run("git", ["status", "--porcelain"], worktreePath)).trim() !== "";
