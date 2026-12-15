@@ -31,10 +31,8 @@ pr.command("goto")
   .action(gotoPr);
 
 pr.command("diff")
-  .description("Show a PR's changes with git diff")
-  .argument("<pr-number>", "the PR to show")
-  .argument("[git-diff-args...]", "passed to git diff, like -W, -U30 or -- mb2/")
-  .allowUnknownOption()
+  .description("Open a PR's diff in leaf")
+  .argument("<pr-number>", "the PR to open")
   .action(diffPr);
 
 pr.command("clean")

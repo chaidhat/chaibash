@@ -85,20 +85,13 @@ cd "$(dirname "$(chai pr goto 6901 Denials.tsx)")"
 
 When the PR's branch is not checked out in any worktree, it first creates `.worktrees/<branch>` (or `<branch>-2` when that folder is taken) and runs `bun install` like `chai pr new`. It uses your local branch when there is one, otherwise it downloads the branch from origin. Progress goes to stderr, so it never mixes with the printed path.
 
-### `chai pr diff <pr-number> [git-diff-args...]`
+### `chai pr diff <pr-number>`
 
-Shows the PR's changes with `git diff <base>...<head>`, the same changes GitHub's Files tab shows. It downloads both commits from origin by their IDs first, so the PR doesn't need a worktree or a local branch, and PRs from forks work too.
-
-Anything after the PR number goes to `git diff`:
+Opens the PR's diff in leaf, running `leaf diff <PR url>`. Needs `leaf` on PATH.
 
 ```sh
-chai pr diff 6901                  # the whole PR
-chai pr diff 6901 -W               # each changed function in full
-chai pr diff 6901 -U30 -- mb2/     # 30 lines of context, only files under mb2/
-chai pr diff 6901 --stat           # which files changed
+chai pr diff 6901   # leaf diff https://github.com/<owner>/<repo>/pull/6901
 ```
-
-When `GIT_EXTERNAL_DIFF=difft` is set, difftastic draws the diff and ignores `-U` and `-W`. Set its own context instead (`DFT_CONTEXT=30 chai pr diff 6901`), or add `--no-ext-diff` to use git's diff.
 
 ### `chai pr clean`
 

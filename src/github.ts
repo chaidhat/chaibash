@@ -50,10 +50,6 @@ export async function myOpenPullRequests(cwd: string): Promise<PullRequest[]> {
 export interface NumberedPullRequest extends PullRequest {
   /** True when the PR comes from a fork, so its branch is not in this repo. */
   isCrossRepository: boolean;
-  /** The commit at the tip of the PR's branch. */
-  headRefOid: string;
-  /** The commit at the tip of the branch the PR merges into. */
-  baseRefOid: string;
 }
 
 /** Turns a command-line argument like `6901` into a PR number, or null when it is not one. */
@@ -66,7 +62,7 @@ export function parsePrNumber(arg: string): number | null {
 export async function pullRequestByNumber(number: number, cwd: string): Promise<NumberedPullRequest> {
   const output = await run(
     "gh",
-    ["pr", "view", String(number), "--json", `${PR_FIELDS},isCrossRepository,headRefOid,baseRefOid`],
+    ["pr", "view", String(number), "--json", `${PR_FIELDS},isCrossRepository`],
     cwd,
   );
   return JSON.parse(output) as NumberedPullRequest;
