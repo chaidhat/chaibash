@@ -32,7 +32,7 @@ pr.command("goto")
 
 pr.command("diff")
   .description("Open a PR's diff in leaf")
-  .argument("<pr-number>", "the PR to open")
+  .argument("<pr-or-worktree>", "the PR's number, or the folder name of the worktree its branch is checked out in")
   .action(diffPr);
 
 pr.command("clean")

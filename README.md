@@ -85,12 +85,13 @@ cd "$(dirname "$(chai pr goto 6901 Denials.tsx)")"
 
 When the PR's branch is not checked out in any worktree, it first creates `.worktrees/<branch>` (or `<branch>-2` when that folder is taken) and runs `bun install` like `chai pr new`. It uses your local branch when there is one, otherwise it downloads the branch from origin. Progress goes to stderr, so it never mixes with the printed path.
 
-### `chai pr diff <pr-number>`
+### `chai pr diff <pr-number | worktree-name>`
 
-Opens the PR's diff in leaf, running `leaf diff <PR url>`. Needs `leaf` on PATH.
+Opens the PR's diff in leaf, running `leaf diff <PR url>`. Needs `leaf` on PATH. Instead of a PR number you can give a worktree's folder name, like `add-json-columns` for `.worktrees/add-json-columns`, and it opens the PR for the branch checked out there.
 
 ```sh
-chai pr diff 6901   # leaf diff https://github.com/<owner>/<repo>/pull/6901
+chai pr diff 6901               # leaf diff https://github.com/<owner>/<repo>/pull/6901
+chai pr diff add-json-columns   # the PR for .worktrees/add-json-columns's branch
 ```
 
 ### `chai pr clean`
