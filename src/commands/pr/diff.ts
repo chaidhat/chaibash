@@ -1,18 +1,31 @@
 import path from "node:path";
-import { runInteractive } from "../../exec.js";
-import { listWorktrees } from "../../git.js";
-import { parsePrNumber, pullRequestByNumber, pullRequestForBranch } from "../../github.js";
+import { run, runInteractive } from "../../exec.js";
+import { listWorktrees, type Worktree } from "../../git.js";
+import { defaultBranch, parsePrNumber, pullRequestByNumber, pullRequestForBranch } from "../../github.js";
 
-/** `chai pr diff <pr-number | worktree-name>`: opens the PR's diff in leaf (`leaf diff <PR url>`). */
+/**
+ * `chai pr diff <pr-number | worktree>`: opens the PR's diff in leaf (`leaf diff <PR url>`).
+ * A worktree with no PR, such as one with a detached HEAD, opens its local changes since it left the trunk instead.
+ */
 export async function diffPr(target: string): Promise<void> {
   const cwd = process.cwd();
   const prNumber = parsePrNumber(target);
-  const url = prNumber === null ? await worktreePrUrl(target, cwd) : (await pullRequestByNumber(prNumber, cwd)).url;
-  await runInteractive("leaf", ["diff", url], cwd);
+  if (prNumber !== null) {
+    await runInteractive("leaf", ["diff", (await pullRequestByNumber(prNumber, cwd)).url], cwd);
+    return;
+  }
+  const worktree = await findWorktree(target, cwd);
+  const pr = worktree.branch === null ? null : await pullRequestForBranch(worktree.branch, cwd);
+  if (pr !== null) {
+    await runInteractive("leaf", ["diff", pr.url], cwd);
+    return;
+  }
+  const forkPoint = await trunkForkPoint(worktree.path);
+  await runInteractive("leaf", ["diff", forkPoint], worktree.path);
 }
 
-/** Finds the PR for the branch checked out in the worktree at the folder `name`, given as its path or just its folder name. */
-async function worktreePrUrl(name: string, cwd: string): Promise<string> {
+/** Finds the worktree at `name`, given as its path or just its folder name. */
+async function findWorktree(name: string, cwd: string): Promise<Worktree> {
   const fullPath = path.resolve(cwd, name);
   const matches = (await listWorktrees(cwd)).filter(
     (worktree) => worktree.path === fullPath || path.basename(worktree.path) === name,
@@ -22,8 +35,11 @@ async function worktreePrUrl(name: string, cwd: string): Promise<string> {
   if (others.length > 0) {
     throw new Error(`several worktrees are named \`${name}\`:\n${matches.map((w) => w.path).join("\n")}`);
   }
-  if (worktree.branch === null) throw new Error(`worktree ${worktree.path} has no branch checked out`);
-  const pr = await pullRequestForBranch(worktree.branch, cwd);
-  if (pr === null) throw new Error(`branch \`${worktree.branch}\` in ${worktree.path} has no PR`);
-  return pr.url;
+  return worktree;
+}
+
+/** Returns the commit where the worktree's HEAD left `origin/<trunk>`, so diffing from it shows only the worktree's own work. */
+async function trunkForkPoint(worktreePath: string): Promise<string> {
+  const trunk = await defaultBranch(worktreePath);
+  return (await run("git", ["merge-base", `origin/${trunk}`, "HEAD"], worktreePath)).trim();
 }
