@@ -87,11 +87,12 @@ When the PR's branch is not checked out in any worktree, it first creates `.work
 
 ### `chai pr diff <pr-number | worktree-name>`
 
-Opens the PR's diff in leaf, running `leaf diff <PR url>`. Needs `leaf` on PATH. Instead of a PR number you can give a worktree's folder name, like `add-json-columns` for `.worktrees/add-json-columns`, and it opens the PR for the branch checked out there.
+Opens the PR's diff in leaf, running `leaf diff <PR url>`. Needs `leaf` on PATH. Instead of a PR number you can give a worktree, as its path (like `.worktrees/add-json-columns`, relative to where you are) or just its folder name (`add-json-columns`), and it opens the PR for the branch checked out there.
 
 ```sh
 chai pr diff 6901               # leaf diff https://github.com/<owner>/<repo>/pull/6901
 chai pr diff add-json-columns   # the PR for .worktrees/add-json-columns's branch
+chai pr diff .worktrees/add-json-columns   # the same
 ```
 
 ### `chai pr clean`

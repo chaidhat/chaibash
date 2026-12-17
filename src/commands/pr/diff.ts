@@ -11,9 +11,12 @@ export async function diffPr(target: string): Promise<void> {
   await runInteractive("leaf", ["diff", url], cwd);
 }
 
-/** Finds the PR for the branch checked out in the worktree whose folder is named `name`. */
+/** Finds the PR for the branch checked out in the worktree at the folder `name`, given as its path or just its folder name. */
 async function worktreePrUrl(name: string, cwd: string): Promise<string> {
-  const matches = (await listWorktrees(cwd)).filter((worktree) => path.basename(worktree.path) === name);
+  const fullPath = path.resolve(cwd, name);
+  const matches = (await listWorktrees(cwd)).filter(
+    (worktree) => worktree.path === fullPath || path.basename(worktree.path) === name,
+  );
   const [worktree, ...others] = matches;
   if (!worktree) throw new Error(`no PR number or worktree named \`${name}\``);
   if (others.length > 0) {
