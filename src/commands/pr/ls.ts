@@ -25,7 +25,7 @@ interface Row {
  * plus my open PRs that have no worktree, with `none` where there is no worktree.
  * Draws them as a stack graph like `gt log short`: the trunk at the bottom, each stack going up from it,
  * and `◉` on the worktree you are in. Worktrees with no PR are listed below the graph under one `no PR` heading, one per line.
- * Each row puts its PR number, state and title on one line and its worktree on the next.
+ * Each row puts its PR number, state and title on one line and its worktree, in gray, on the next, with no blank line between rows.
  */
 export async function listPrs(options: { urls: boolean }): Promise<void> {
   const cwd = process.cwd();
@@ -73,7 +73,7 @@ export async function listPrs(options: { urls: boolean }): Promise<void> {
 
 function worktreeLabel(worktree: Worktree, mainPath: string): string {
   const label = displayPath(worktree.path, mainPath);
-  return worktree.prunable ? styleText("yellow", `${label} (folder gone)`) : label;
+  return worktree.prunable ? styleText("yellow", `${label} (folder gone)`) : styleText("gray", label);
 }
 
 function bareBranchRow(branch: string, isTrunk: boolean): Row {
@@ -106,16 +106,15 @@ export function stateLabel(pr: PullRequest): string {
 }
 
 /**
- * Prints each entry's lines beside its graph row, with a line between entries.
+ * Prints each entry's lines beside its graph row, with no blank line between entries.
  * Text starts right after the entry's own graph, like `gt log`, so a wide fork elsewhere does not push it right.
  */
 function printEntries(entries: { graph: string; below: string; lines: string[] }[]): void {
-  entries.forEach((entry, i) => {
+  for (const entry of entries) {
     const below = entry.below.padEnd(entry.graph.length);
     entry.lines.forEach((line, j) => {
       const gutter = j === 0 ? entry.graph : below;
       console.log(gutter ? `${gutter}  ${line}` : line);
     });
-    if (i < entries.length - 1) console.log(entry.below);
-  });
+  }
 }
