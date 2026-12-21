@@ -132,7 +132,7 @@ export async function removeWorktreeAndBranch(worktreePath: string, branch: stri
   if (await localBranchExists(branch, cwd)) await run("git", ["branch", "-D", branch], cwd);
 }
 
-/** Removes a worktree even with changes in it, keeping its branch. Used to undo a worktree this run just created. */
+/** Deletes a worktree's folder even with uncommitted or untracked files in it, keeping its branch. */
 export async function discardWorktree(worktreePath: string, cwd: string): Promise<void> {
   if (existsSync(worktreePath)) await run("git", ["worktree", "remove", "--force", worktreePath], cwd);
 }

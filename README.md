@@ -95,6 +95,16 @@ chai pr diff add-json-columns   # the PR for .worktrees/add-json-columns's branc
 chai pr diff .worktrees/add-json-columns   # the same
 ```
 
+### `chai pr close <pr-number>`
+
+Closes the PR on GitHub, then deletes the worktree its branch is checked out in, with every file in it, uncommitted and untracked ones included. Run it from anywhere in the repo except that worktree.
+
+```sh
+chai pr close 6901
+```
+
+It keeps the branch, like `chai pr clean`. When the PR is already merged or closed, it only deletes the worktree. When no worktree has the branch checked out, it only closes the PR. It refuses, before closing anything, when you are inside the PR's worktree or its branch is checked out in the main checkout.
+
 ### `chai pr clean`
 
 Removes every worktree whose PR is merged or closed. Run it from anywhere in the repo.

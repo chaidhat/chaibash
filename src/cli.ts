@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { Command } from "commander";
 import { cleanPrs } from "./commands/pr/clean.js";
+import { closePr } from "./commands/pr/close.js";
 import { diffPr } from "./commands/pr/diff.js";
 import { viewPr } from "./commands/pr/view.js";
 import { listPrs } from "./commands/pr/ls.js";
@@ -34,6 +35,11 @@ pr.command("diff")
   .description("Open a PR's diff in leaf")
   .argument("<pr-or-worktree>", "the PR's number, or the folder name of the worktree its branch is checked out in")
   .action(diffPr);
+
+pr.command("close")
+  .description("Close a PR and delete its worktree, uncommitted files included, keeping its branch")
+  .argument("<pr-number>", "the PR to close")
+  .action(closePr);
 
 pr.command("clean")
   .description("Remove worktrees whose PR is merged or closed, keeping their branches")

@@ -68,6 +68,11 @@ export async function pullRequestByNumber(number: number, cwd: string): Promise<
   return JSON.parse(output) as NumberedPullRequest;
 }
 
+/** Closes an open pull request without merging it. Its branch stays on GitHub. */
+export async function closePullRequest(number: number, cwd: string): Promise<void> {
+  await run("gh", ["pr", "close", String(number)], cwd);
+}
+
 /** Returns the repo's default branch on GitHub (for example `master`), which is Graphite's trunk. */
 export async function defaultBranch(cwd: string): Promise<string> {
   return (await run("gh", ["repo", "view", "--json", "defaultBranchRef", "--jq", ".defaultBranchRef.name"], cwd)).trim();
