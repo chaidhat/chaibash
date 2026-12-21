@@ -25,7 +25,7 @@ interface Row {
  * plus my open PRs that have no worktree, with `none` where there is no worktree.
  * Draws them as a stack graph like `gt log short`: the trunk at the bottom, each stack going up from it,
  * and `◉` on the worktree you are in. Worktrees with no PR are listed below the graph.
- * Each row's fields go on lines of their own, so the list still reads in a narrow terminal.
+ * Each row puts its PR number, state and title on one line and its worktree on the next.
  */
 export async function listPrs(options: { urls: boolean }): Promise<void> {
   const cwd = process.cwd();
@@ -57,8 +57,7 @@ export async function listPrs(options: { urls: boolean }): Promise<void> {
     graph: lines,
     below,
     lines: [
-      row.pr ? `#${row.pr.number}  ${stateLabel(row.pr)}` : noPrLabel(row),
-      ...(row.pr ? [options.urls ? graphiteUrl(row.pr.url) : row.pr.title] : []),
+      row.pr ? `#${row.pr.number} ${stateLabel(row.pr)}: ${options.urls ? graphiteUrl(row.pr.url) : row.pr.title}` : noPrLabel(row),
       row.worktree ? worktreeLabel(row.worktree, mainPath) : row.bareBranch ? styleText("gray", row.bareBranch) : NONE,
     ],
   }));
