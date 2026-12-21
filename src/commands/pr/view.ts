@@ -16,14 +16,14 @@ import {
 import { parsePrNumber, pullRequestByNumber } from "../../github.js";
 
 /**
- * `chai pr goto <pr-number> [file]`: prints the full path of `[file]` in the worktree for that PR's branch,
+ * `chai pr view <pr-number> [file]`: prints the full path of `[file]` in the worktree for that PR's branch,
  * or the worktree's own folder when no file is given.
  * Creates `.worktrees/<branch>` first when the branch is not checked out anywhere.
  * Prints the path and copies it to the clipboard. Only the path goes to stdout, and the
- * "Copied to clipboard" line only shows in a terminal, so `nvim "$(chai pr goto 6901 Denials.tsx)"` works.
+ * "Copied to clipboard" line only shows in a terminal, so `nvim "$(chai pr view 6901 Denials.tsx)"` works.
  * Progress goes to stderr.
  */
-export async function gotoPr(prNumberArg: string, fileArg: string | undefined): Promise<void> {
+export async function viewPr(prNumberArg: string, fileArg: string | undefined): Promise<void> {
   const cwd = process.cwd();
   const prNumber = parsePrNumber(prNumberArg);
   if (prNumber === null) throw new Error(`\`${prNumberArg}\` is not a PR number`);

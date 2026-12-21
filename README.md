@@ -63,12 +63,12 @@ For `master`, `main` or `staging`, it starts from your local copy of that branch
 
 It refuses PRs that are merged, closed, or from a fork, PR branches that are not on this computer (run `gt get <branch>` first), and names whose branch or folder already exists. If any step before `bun install` fails, it removes the new worktree and branch so you can retry with the same name.
 
-### `chai pr goto <pr-number> [file]`
+### `chai pr view <pr-number> [file]`
 
 Prints the full path of a file in the worktree for that PR's branch, copies it to the clipboard, and says `Copied to clipboard` on the next line. Without a file, it does the same for the worktree's folder.
 
 ```
-% chai pr goto 6901 package.json
+% chai pr view 6901 package.json
 /Users/chai/code/arini3/.worktrees/lockbox-denial-versions/package.json
 Copied to clipboard
 ```
@@ -76,9 +76,9 @@ Copied to clipboard
 When its output is captured or piped, it prints only the path, so you can pass it to other commands:
 
 ```sh
-cd "$(chai pr goto 6901)"
-nvim "$(chai pr goto 6901 mb2/src/Denials.tsx)"
-cd "$(dirname "$(chai pr goto 6901 Denials.tsx)")"
+cd "$(chai pr view 6901)"
+nvim "$(chai pr view 6901 mb2/src/Denials.tsx)"
+cd "$(dirname "$(chai pr view 6901 Denials.tsx)")"
 ```
 
 `<file>` is a path from the repo's top folder, or just its end (like `Denials.tsx`) when only one file ends that way. When it matches several files, it lists them.

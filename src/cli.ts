@@ -2,7 +2,7 @@
 import { Command } from "commander";
 import { cleanPrs } from "./commands/pr/clean.js";
 import { diffPr } from "./commands/pr/diff.js";
-import { gotoPr } from "./commands/pr/goto.js";
+import { viewPr } from "./commands/pr/view.js";
 import { listPrs } from "./commands/pr/ls.js";
 import { newPr } from "./commands/pr/new.js";
 
@@ -24,11 +24,11 @@ pr.command("new")
   .argument("<name>", "name of the new branch and its .worktrees/ folder")
   .action(newPr);
 
-pr.command("goto")
+pr.command("view")
   .description("Print where a PR's worktree is, or the full path of a file in it, creating the worktree first if needed")
   .argument("<pr-number>", "the PR whose worktree to look in")
   .argument("[file]", "path from the repo's top folder, or just its end when that is unique, like Denials.tsx")
-  .action(gotoPr);
+  .action(viewPr);
 
 pr.command("diff")
   .description("Open a PR's diff in leaf")
