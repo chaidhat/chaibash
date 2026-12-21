@@ -89,7 +89,7 @@ export function displayPath(worktreePath: string, mainPath: string): string {
 
 /** Labels a graph row with no PR: the trunk, or a branch a stack is based on. */
 function baseLabel(row: Row): string {
-  return styleText("gray", row.isTrunk ? "trunk" : "base");
+  return row.isTrunk ? "trunk" : "base";
 }
 
 /** One line for a worktree with no PR: its path, `◉` when you are in it, and the commit when no branch is checked out. */
