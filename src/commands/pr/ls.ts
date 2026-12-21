@@ -2,7 +2,7 @@ import path from "node:path";
 import { styleText } from "node:util";
 import type { Worktree } from "../../git.js";
 import { graphiteUrl, myOpenPullRequests, type PullRequest } from "../../github.js";
-import { worktreePullRequests } from "../../worktreePullRequests.js";
+import { type WorktreePullRequest, worktreePullRequests } from "../../worktreePullRequests.js";
 import { buildStacks, drawStackGraph, newestStackFirst, type StackNode } from "./stacks.js";
 
 const NONE = styleText("gray", "none");
@@ -24,7 +24,7 @@ interface Row {
  * `chai pr ls`: lists every worktree of the current repo with the PR for its branch,
  * plus my open PRs that have no worktree, with `none` where there is no worktree.
  * Draws them as a stack graph like `gt log short`: the trunk at the bottom, each stack going up from it,
- * and `◉` on the worktree you are in. Worktrees with no PR are listed below the graph.
+ * and `◉` on the worktree you are in. Worktrees with no PR are listed below the graph under one `no PR` heading, one per line.
  * Each row puts its PR number, state and title on one line and its worktree on the next.
  */
 export async function listPrs(options: { urls: boolean }): Promise<void> {
@@ -49,19 +49,21 @@ export async function listPrs(options: { urls: boolean }): Promise<void> {
   const graph = drawStackGraph({ item: trunkRow, children: onTrunk.sort(newestStackFirst) }, (row) =>
     row.isCurrent ? "◉" : "◯",
   );
-  const noPrRows = allRows
-    .filter((row) => !row.isTrunk && !row.pr)
-    .map((item) => ({ graph: item.isCurrent ? "◉" : "", below: "", item }));
-
-  const entries = [...graph, ...noPrRows].map(({ graph: lines, below, item: row }) => ({
+  const entries = graph.map(({ graph: lines, below, item: row }) => ({
     graph: lines,
     below,
     lines: [
-      row.pr ? `#${row.pr.number} ${stateLabel(row.pr)}: ${options.urls ? graphiteUrl(row.pr.url) : row.pr.title}` : noPrLabel(row),
+      row.pr ? `#${row.pr.number} ${stateLabel(row.pr)}: ${options.urls ? graphiteUrl(row.pr.url) : row.pr.title}` : baseLabel(row),
       row.worktree ? worktreeLabel(row.worktree, mainPath) : row.bareBranch ? styleText("gray", row.bareBranch) : NONE,
     ],
   }));
   printEntries(entries);
+
+  const noPrRows = worktreeRows.filter((row) => !row.isTrunk && !row.pr);
+  if (noPrRows.length > 0) {
+    console.log("\nno PR");
+    for (const row of noPrRows) console.log(noPrLine(row, mainPath));
+  }
 
   const missing = worktreeRows.filter((row) => row.worktree.prunable).length;
   if (missing > 0) {
@@ -85,12 +87,16 @@ export function displayPath(worktreePath: string, mainPath: string): string {
   return relative.startsWith("..") ? worktreePath : relative;
 }
 
-/** Says why a row has no PR: it is the trunk, a branch a stack is based on, detached, or never opened as a PR. */
-function noPrLabel(row: Row): string {
-  if (row.isTrunk) return styleText("gray", "trunk");
-  if (row.bareBranch) return styleText("gray", "base");
-  if (row.worktree && !row.worktree.branch) return styleText("gray", `detached ${row.worktree.head?.slice(0, 7) ?? ""}`.trimEnd());
-  return "no PR";
+/** Labels a graph row with no PR: the trunk, or a branch a stack is based on. */
+function baseLabel(row: Row): string {
+  return styleText("gray", row.isTrunk ? "trunk" : "base");
+}
+
+/** One line for a worktree with no PR: its path, `◉` when you are in it, and the commit when no branch is checked out. */
+function noPrLine(row: WorktreePullRequest, mainPath: string): string {
+  const { worktree } = row;
+  const detached = worktree.branch ? "" : styleText("gray", ` (detached ${worktree.head?.slice(0, 7) ?? ""})`);
+  return `${row.isCurrent ? "◉ " : ""}${worktreeLabel(worktree, mainPath)}${detached}`;
 }
 
 export function stateLabel(pr: PullRequest): string {
