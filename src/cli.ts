@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 import { Command } from "commander";
+import { listMinicorJobs } from "./commands/minicor/job/ls.js";
+import { diffMinicorWorkflow } from "./commands/minicor/workflow/diff.js";
+import { listMinicorWorkflows } from "./commands/minicor/workflow/ls.js";
 import { cleanPrs } from "./commands/pr/clean.js";
 import { closePr } from "./commands/pr/close.js";
 import { diffPr } from "./commands/pr/diff.js";
@@ -44,6 +47,33 @@ pr.command("close")
 pr.command("clean")
   .description("Remove worktrees whose PR is merged or closed, keeping their branches")
   .action(cleanPrs);
+
+const minicor = program.command("minicor").description("Look at MB2's Minicor jobs and workflows, without changing them");
+
+minicor
+  .command("job")
+  .description("Work with Minicor jobs")
+  .command("ls")
+  .description("List the jobs, or the workflows one job runs with the version each is at")
+  .argument("[job]", "the job's id or path, or any part of its path that only one job has")
+  .action(listMinicorJobs);
+
+const workflow = minicor.command("workflow").description("Work with Minicor workflows");
+const workflowHelp = "the workflow's id or name, or any part of its name that only one workflow has";
+
+workflow
+  .command("ls")
+  .description("List the workflows, or one workflow's versions with the newest first")
+  .argument("[workflow]", workflowHelp)
+  .action(listMinicorWorkflows);
+
+workflow
+  .command("diff")
+  .description("Open what changed between two versions of a workflow in leaf")
+  .argument("<workflow>", workflowHelp)
+  .argument("<from>", "the version to compare from, as listed by `chai minicor workflow ls <workflow>`")
+  .argument("[to]", "the version to compare to, or the newest one when left out")
+  .action(diffMinicorWorkflow);
 
 try {
   await program.parseAsync();

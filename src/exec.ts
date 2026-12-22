@@ -3,13 +3,14 @@ import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
 
-/** Runs a program without a shell and returns its stdout. Throws with the program's stderr on failure. */
-export async function run(program: string, args: string[], cwd?: string): Promise<string> {
+/** Runs a program without a shell and returns its stdout. Throws with its stderr on any exit code but 0 and `okExitCode`. */
+export async function run(program: string, args: string[], cwd?: string, okExitCode = 0): Promise<string> {
   try {
     const { stdout } = await execFileAsync(program, args, { cwd, maxBuffer: 16 * 1024 * 1024 });
     return stdout;
   } catch (error) {
-    const err = error as NodeJS.ErrnoException & { stderr?: string };
+    const err = error as Omit<NodeJS.ErrnoException, "code"> & { code?: string | number; stdout?: string; stderr?: string };
+    if (err.code === okExitCode) return err.stdout ?? "";
     if (err.code === "ENOENT") {
       throw new Error(`\`${program}\` is not installed or not on PATH`);
     }

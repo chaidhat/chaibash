@@ -136,3 +136,9 @@ export async function removeWorktreeAndBranch(worktreePath: string, branch: stri
 export async function discardWorktree(worktreePath: string, cwd: string): Promise<void> {
   if (existsSync(worktreePath)) await run("git", ["worktree", "remove", "--force", worktreePath], cwd);
 }
+
+/** Returns the patch that turns `before` into `after`, two folders inside `cwd`. Empty when they hold the same files. */
+export async function diffFolders(before: string, after: string, cwd: string): Promise<string> {
+  const foldersDiffer = 1;
+  return run("git", ["diff", "--no-index", "--no-prefix", "--no-ext-diff", "--no-color", before, after], cwd, foldersDiffer);
+}

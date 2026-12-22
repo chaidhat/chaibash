@@ -11,7 +11,7 @@
     "dist"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "scripts": {
     "build": "tsc && chmod +x dist/cli.js",
@@ -20,7 +20,8 @@
     "prepare": "npm run build"
   },
   "dependencies": {
-    "commander": "^15.1.0"
+    "commander": "^15.1.0",
+    "mcporter": "^0.18.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

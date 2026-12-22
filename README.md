@@ -9,6 +9,8 @@ npm install      # also builds dist/ through the prepare script
 npm link         # puts `chai` on PATH, pointing at this folder
 ```
 
+The `chai minicor` commands need Node 24 or newer, because of [mcporter](https://github.com/openclaw/mcporter), which they use to reach Minicor.
+
 After changing code, run `npm run build` (or keep `npm run dev` running). The linked `chai` picks up the new `dist/` right away.
 
 ## Commands
@@ -114,3 +116,53 @@ It keeps:
 - The worktree you are in.
 
 It exits with an error when it keeps any finished worktree, after trying all of them.
+
+### `chai minicor workflow ls [workflow]`
+
+Lists every workflow in MB2's Minicor workspace with its id. With a workflow, lists that workflow's versions instead, newest first.
+
+```
+% chai minicor workflow ls 2853
+Office 205 — Dentrix Ortho Additional Payment Posting  2853
+60842  2026-12-21 16:19  2. Search patient and prepare or post the ortho payment
+60510  2026-12-16 21:37  2. Search patient and prepare or post the ortho payment
+59818  2026-12-14 18:18  1. Validate ortho payment request
+```
+
+`[workflow]` is its id, its name, or any part of its name that only one workflow has. When several match, it lists them.
+
+Minicor has two kinds of workflow, and they number versions differently:
+
+- **api** (ids like `2853`): Minicor only keeps versions of each step. Each line is one step's new version, and its number is that step version's id. The workflow at `58710` means every step at its newest version up to `58710`.
+- **native** (ids like `9a29db6b-…`): the whole workflow has versions, numbered from 0, and each line says who published it.
+
+### `chai minicor workflow diff <workflow> <from> [to]`
+
+Opens what changed between two versions of a workflow in leaf. Without `[to]`, it compares `<from>` with the newest version.
+
+```sh
+chai minicor workflow diff 2853 58710          # 58710 against the newest
+chai minicor workflow diff 2853 58710 58877    # 58710 against 58877
+```
+
+Each step is one file in the diff. For native workflows, `workflow.json` holds everything that is not step code. For api workflows, Minicor keeps no history of step names, order or deleted steps, so the diff can only show code changes in the steps that exist today.
+
+When its output is captured or piped, it prints a plain diff instead of opening leaf.
+
+### `chai minicor job ls [job]`
+
+Lists every job with when it was last published and its id, and marks the ones with an unpublished draft. With a job, lists the workflows it runs and the version each is at now.
+
+```
+% chai minicor job ls /v2/offices/205/claim
+POST /v2/offices/205/claim-verifications  2026-12-21 10:13  5d70ffb9-2c1d-4ff1-a16c-2966ff5264d8
+Arini: Runtime Credential Vault Fetch  2652  version 30526
+Office 205 — Dentrix Ortho Additional Payment Posting  2853  version 60842
+Dentrix: Insurance Claim Posting  2606  version 60512
+```
+
+`[job]` is its id, its path, or any part of its path that only one job has. Minicor's MCP server has no way to list a job's own past versions, so there is no `chai minicor job diff`.
+
+### Signing in to Minicor
+
+The first `chai minicor` command opens the browser to sign in. mcporter saves the login in `~/.mcporter/credentials.json`, readable only by you, and refreshes it. Minicor asks you to sign in again after about 30 days. `chai` can only call Minicor's read-only tools, so it can never publish, run or delete anything there.
