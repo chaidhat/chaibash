@@ -85,10 +85,10 @@ When the PR's branch is not checked out in any worktree, it first creates `.work
 
 ### `chai pr diff <pr-number | worktree-name>`
 
-Opens the PR's diff in leaf, running `leaf diff <PR url>`. Needs `leaf` on PATH. Instead of a PR number you can give a worktree, as its path (like `.worktrees/add-json-columns`, relative to where you are) or just its folder name (`add-json-columns`), and it opens the PR for the branch checked out there. When that worktree has no PR, for example because it has no branch checked out, it opens the worktree's own changes since it left the trunk instead (`leaf diff <fork point>`, run in the worktree), including uncommitted ones.
+Opens the PR's diff in Neovim with [codediff.nvim](https://github.com/esmuellert/codediff.nvim), running `:CodeDiff pr <number>`. Needs `nvim` on PATH with the plugin installed. `q` closes the diff and quits Neovim, and `g?` lists the other keys. Instead of a PR number you can give a worktree, as its path (like `.worktrees/add-json-columns`, relative to where you are) or just its folder name (`add-json-columns`), and it opens the PR for the branch checked out there. When that worktree has no PR, for example because it has no branch checked out, it opens the worktree's own changes since it left the trunk instead (`:CodeDiff origin/<trunk>...`, run in the worktree), including uncommitted ones.
 
 ```sh
-chai pr diff 6901               # leaf diff https://github.com/<owner>/<repo>/pull/6901
+chai pr diff 6901               # :CodeDiff pr 6901
 chai pr diff add-json-columns   # the PR for .worktrees/add-json-columns's branch
 chai pr diff .worktrees/add-json-columns   # the same
 ```
@@ -138,7 +138,7 @@ Minicor has two kinds of workflow, and they number versions differently:
 
 ### `chai minicor workflow diff <workflow> <from> [to]`
 
-Opens what changed between two versions of a workflow in leaf. Without `[to]`, it compares `<from>` with the newest version.
+Opens what changed between two versions of a workflow in codediff.nvim. Without `[to]`, it compares `<from>` with the newest version.
 
 ```sh
 chai minicor workflow diff 2853 58710          # 58710 against the newest
@@ -147,7 +147,7 @@ chai minicor workflow diff 2853 58710 58877    # 58710 against 58877
 
 Each step is one file in the diff. For native workflows, `workflow.json` holds everything that is not step code. For api workflows, Minicor keeps no history of step names, order or deleted steps, so the diff can only show code changes in the steps that exist today.
 
-When its output is captured or piped, it prints a plain diff instead of opening leaf.
+When its output is captured or piped, it prints a plain diff instead of opening Neovim.
 
 ### `chai minicor job ls [job]`
 

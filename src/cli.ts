@@ -35,7 +35,7 @@ pr.command("view")
   .action(viewPr);
 
 pr.command("diff")
-  .description("Open a PR's diff in leaf")
+  .description("Open a PR's diff in codediff.nvim")
   .argument("<pr-or-worktree>", "the PR's number, or the folder name of the worktree its branch is checked out in")
   .action(diffPr);
 
@@ -69,7 +69,7 @@ workflow
 
 workflow
   .command("diff")
-  .description("Open what changed between two versions of a workflow in leaf")
+  .description("Open what changed between two versions of a workflow in codediff.nvim")
   .argument("<workflow>", workflowHelp)
   .argument("<from>", "the version to compare from, as listed by `chai minicor workflow ls <workflow>`")
   .argument("[to]", "the version to compare to, or the newest one when left out")
